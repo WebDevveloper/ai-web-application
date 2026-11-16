@@ -10,6 +10,7 @@ import ChatMessage from "./components/ChatMessage";
 import ContextDrawer from "./components/ContextDrawer";
 import EmptyState from "./components/EmptyState";
 import HomeDashboard from "./components/HomeDashboard";
+import LoadingState from "./components/LoadingState";
 import LoadingBubble from "./components/LoadingBubble";
 import Sidebar from "./components/Sidebar";
 import TopBar from "./components/TopBar";
@@ -162,7 +163,7 @@ export default function App() {
   if (isSessionLoading)
     return (
       <div className="app-loading" role="status">
-        Открываем кампус…
+        <LoadingState />
       </div>
     );
   return (
@@ -436,7 +437,7 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
             onOpenCampus={() => openPanel("campus")}
           />
         ) : (
-          <section className="chat-view">
+          <section key="chat" className="chat-view">
             <header className="chat-header">
               <div className="chat-heading">
                 <span className="section-index">ПН</span>

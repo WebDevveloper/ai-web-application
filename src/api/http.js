@@ -7,6 +7,7 @@ const API_URL = (import.meta.env.VITE_API_URL ?? defaultApiUrl).replace(
 
 export async function apiRequest(path, options = {}) {
   const response = await fetch(`${API_URL}/api${path}`, {
+    signal: AbortSignal.timeout(90000),
     ...options,
     credentials: "include",
     headers: {

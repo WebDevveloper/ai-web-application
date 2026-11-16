@@ -27,6 +27,18 @@ export function createAssistantService({
       const question = messages.at(-1).content;
       const intent = classifyIntent(question);
 
+      if (intent === "resources") {
+        const maps = /поэтаж|план[а-яё]* (?:здан|этаж)|черт[её]ж/i.test(question);
+        return {
+          answer: maps
+            ? "Поэтажные планы и поиск помещений доступны в стороннем сервисе «Политех Навигация». Проверьте, что нужный корпус есть на карте."
+            : "Откройте mosrasp и выберите свою группу: если для занятия опубликована онлайн-ссылка, используйте её в карточке занятия. Наличие ссылки зависит от данных сервиса; закрытые ссылки Навигатор не хранит.",
+          answerType: "knowledge",
+          sources: [{ id: maps ? "mpunav" : "mosrasp", title: maps ? "Политех Навигация — сторонний сервис" : "mosrasp — сторонний сервис расписания", url: maps ? "https://mpunav.ru/" : "https://mosrasp.ru/" }],
+          actions: [],
+        };
+      }
+
       if (intent === "teacher") {
         const name = extractTeacherQuery(question);
         if (!name)
@@ -98,14 +110,14 @@ export function createAssistantService({
         const locations = await campusRepository.findLocations(
           extractSearchTerms(question),
         );
-        return formatLocationResponse(locations);
+        if (locations.length) return formatLocationResponse(locations);
       }
 
       if (intent === "contact") {
         const departments = await campusRepository.findDepartments(
           extractSearchTerms(question),
         );
-        return formatContactResponse(departments);
+        if (departments.length) return formatContactResponse(departments);
       }
 
       const chunks = await campusRepository.searchKnowledge(question);

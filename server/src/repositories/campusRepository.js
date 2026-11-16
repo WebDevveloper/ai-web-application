@@ -1,3 +1,4 @@
+import { expandSearchText, normalizeSearchText } from "../services/searchVocabulary.js";
 import { addDays, getIsoDate, isIsoDate } from "../utils/dateTime.js";
 import { normalizeGroupCode } from "../utils/requestValidation.js";
 
@@ -184,8 +185,8 @@ export function createCampusRepository(
   async function searchKnowledge(question, limit = 5) {
     const result = await database.query(
       `WITH search_query AS (
-         SELECT REPLACE(
-           plainto_tsquery('russian', $1)::TEXT,
+         SELECT plainto_tsquery('russian', $1) AS exact, REPLACE(
+           plainto_tsquery('russian', $3)::TEXT,
            ' & ',
            ' | '
          )::TSQUERY AS value
@@ -199,19 +200,20 @@ export function createCampusRepository(
          source.title AS "sourceTitle",
          source.canonical_url AS "sourceUrl",
          source.last_checked_at AS "sourceUpdatedAt",
-         ts_rank(chunk.search_vector, search_query.value) AS rank
+         ts_rank(chunk.search_vector, search_query.value) +
+           CASE WHEN chunk.search_vector @@ search_query.exact THEN 1 ELSE 0 END AS rank
        FROM knowledge_chunks AS chunk
        INNER JOIN knowledge_sources AS source ON source.id = chunk.source_id
        CROSS JOIN search_query
        WHERE source.status = 'verified'
          AND (
            chunk.search_vector @@ search_query.value
-           OR chunk.content ILIKE '%' || $1 || '%'
-           OR chunk.heading ILIKE '%' || $1 || '%'
+           OR STRPOS(REPLACE(LOWER(chunk.content), 'ё', 'е'), $1) > 0
+           OR STRPOS(REPLACE(LOWER(chunk.heading), 'ё', 'е'), $1) > 0
          )
        ORDER BY rank DESC, chunk.chunk_order
        LIMIT $2`,
-      [question, limit],
+      [normalizeSearchText(question), limit, expandSearchText(question)],
     );
 
     return result.rows;

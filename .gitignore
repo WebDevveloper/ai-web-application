@@ -29,3 +29,6 @@ playwright-report
 *.njsproj
 *.sln
 *.sw?
+
+# Локальная проверка загруженных страниц
+server/data/official-preview/

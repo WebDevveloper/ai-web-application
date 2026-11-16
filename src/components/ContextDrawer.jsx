@@ -1,3 +1,4 @@
+import CampusResources from "./CampusResources";
 import DirectorySearch from "./DirectorySearch";
 import { useState } from "react";
 import Modal from "./Modal";
@@ -81,6 +82,7 @@ export default function ContextDrawer({
     >
       {name === "day" && (
         <>
+          <CampusResources />
           <div className="drawer-label">МОЙ ДЕНЬ</div>
           <h2>Расписание и сроки</h2>
           <p>Данные для выбранной учебной группы.</p>
@@ -126,6 +128,7 @@ export default function ContextDrawer({
           <h2>Корпуса и аудитории</h2>
           <p>Адреса и ориентиры берутся из кампусного справочника.</p>
           <CampusPanel locations={locations} />
+          <CampusResources />
         </>
       )}
 

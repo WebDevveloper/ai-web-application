@@ -1,14 +1,16 @@
+import { buildingSearchTerms } from "./searchVocabulary.js";
 import { addDays, getIsoDate, isIsoDate } from "../utils/dateTime.js";
 
 const INTENT_PATTERNS = {
+  resources: /вебинар|онлайн[ -]занят|ссылк[а-яё]* на (?:лекц|занят)|зум|zoom|поэтаж|план[а-яё]* (?:здан|этаж)|черт[её]ж/i,
   deadline:
     /дедлайн|срок|когда\s+(сдать|сдавать)|до\s+какого|что\s+сдать|конц[ае]\s+недел/i,
   schedule: /расписан|занят|пар[аыуе]|во\s+сколько|какие\s+предмет/i,
-  teacher: /преподавател|препод\b|доцент|профессор/i,
+  teacher: /преподавател|препод(?:\s|$)|доцент|профессор/i,
   contact:
     /куда\s+обрат|к\s+кому|контакт|телефон|почт[аые]|деканат|учебн[а-яё]*\s+офис|поддержк/i,
   location:
-    /где\s+(наход|располож)|как\s+(пройти|добраться|найти)|корпус|аудитори|кабинет|маршрут/i,
+    /где\s+(наход|располож)|как\s+(пройти|добраться|найти)|корпус|аудитори|кабинет|маршрут|сем[её]новск|автозавод|корчаг|пряниш|пряник|михалков|павловск/i,
 };
 
 const SEARCH_STOP_WORDS = new Set([
@@ -41,10 +43,16 @@ export function classifyIntent(question) {
     }
   }
 
+  if (buildingSearchTerms(question).length) return "location";
   return "knowledge";
 }
 
 export function extractSearchTerms(question) {
+  const aliases = buildingSearchTerms(question);
+  if (aliases.length) {
+    const room = question.match(/(?:аудитори[а-яё]*|каб(?:инет)?[а-яё]*\.?)\s*([a-zа-яё-]*\d[a-zа-яё0-9-]*)/iu)?.[1];
+    return room ? [...aliases, room.toLocaleLowerCase("ru-RU")] : aliases;
+  }
   const locationIdentifier = question.match(
     /(?:корпус|аудитори[яию]|кабинет)\s+[a-zа-яё0-9-]+/iu,
   )?.[0];
@@ -54,7 +62,7 @@ export function extractSearchTerms(question) {
     .split(/\s+/)
     .filter(
       (term) =>
-        term.length >= 2 && !SEARCH_STOP_WORDS.has(term) && !/^\d+$/.test(term),
+        term.length >= 2 && !SEARCH_STOP_WORDS.has(term),
     );
 
   return [

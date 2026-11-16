@@ -211,3 +211,11 @@ npm run data:import-navigator -- --file /путь/к/campus_assistant_dump.sql
 Подробности, ограничения исходных данных и проверка после запуска: [docs/NAVIGATOR.md](docs/NAVIGATOR.md). Результат общего просмотра кода: [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md).
 
 Профили, миграция `003_accounts.sql`, настройка cookie/Netlify proxy и карты: [docs/ACCOUNTS_AND_CALENDAR.md](docs/ACCOUNTS_AND_CALENDAR.md). Разбор интерфейса и границы визуальной проверки: [docs/DESIGN_REVIEW.md](docs/DESIGN_REVIEW.md).
+
+## Объяснения и официальные материалы
+
+- [Как устроен код](docs/CODE_GUIDE_RU.md)
+- [Поиск и загрузка официального сайта](docs/SEARCH_AND_SOURCES.md)
+- [Подготовка к защите](docs/DEFENSE_GUIDE_RU.md)
+
+Из `server`: `npm run data:sync-official -- --preview` сохраняет извлечённые тексты для проверки, а `npm run data:sync-official -- --publish` обновляет доступные помощнику источники в подключённой БД. Нужны установленные зависимости, миграции и DATABASE_URL. Это отдельная операция после выкладки, не запрос браузера. Страницы сторонних mosrasp и mpunav открываются по ссылкам и не копируются.

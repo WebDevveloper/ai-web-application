@@ -1,3 +1,4 @@
+import LoadingState from "./LoadingState";
 export default function LoadingBubble() {
   return (
     <div
@@ -7,11 +8,7 @@ export default function LoadingBubble() {
       <div className="assistant-avatar" aria-hidden="true">
         ПН
       </div>
-      <div className="typing-indicator">
-        <i />
-        <i />
-        <i />
-      </div>
+      <LoadingState compact />
     </div>
   );
 }

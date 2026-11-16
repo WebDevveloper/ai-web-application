@@ -195,3 +195,20 @@ test("AI provider failure falls back to verified data", async () => {
   assert.equal(result.answerType, "verified_data");
   assert.match(result.answer, /Подтверждённая инструкция/);
 });
+
+test('пустой справочник корпусов не блокирует официальный документ', async () => {
+  const service = createAssistantService({
+    campusRepository: createRepository({ searchKnowledge: async () => [{ id: '1', heading: 'Адрес', content: 'Официальный адрес корпуса', sourceId: 'source', sourceTitle: 'Контакты', sourceUrl: 'https://mospolytech.ru/' }] }),
+    aiClient: {},
+  });
+  const response = await service.answer({ messages: [{ role: 'user', content: 'Как доехать на Прянишникова?' }], groupCode: '261-321' });
+  assert.equal(response.answerType, 'verified_data');
+  assert.match(response.answer, /Официальный адрес/);
+});
+
+test('вебинар ведёт к сервису, помощник не выдумывает приглашение', async () => {
+  const service = createAssistantService({ campusRepository: createRepository(), aiClient: {} });
+  const response = await service.answer({ messages: [{ role: 'user', content: 'Дай ссылку на вебинар' }], groupCode: '261-321' });
+  assert.equal(response.sources[0].url, 'https://mosrasp.ru/');
+  assert.match(response.answer, /не хранит/);
+});

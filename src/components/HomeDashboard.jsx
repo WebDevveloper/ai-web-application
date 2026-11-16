@@ -1,3 +1,5 @@
+import CampusResources from "./CampusResources";
+import LoadingState from "./LoadingState";
 import Icon from "./Icon";
 import { useState } from "react";
 
@@ -82,6 +84,8 @@ export default function HomeDashboard({
         </form>
       </section>
 
+      <CampusResources />
+      {isLoading && <LoadingState compact />}
       {error && (
         <div className="dashboard-notice">
           <strong>Данные кампуса пока не загружены.</strong>

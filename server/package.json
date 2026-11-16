@@ -7,10 +7,12 @@
     "db:migrate": "node src/db/migrate.js",
     "db:seed": "node src/db/seed.js",
     "data:import": "node src/db/importKnowledge.js",
-    "data:import-navigator": "node src/db/importNavigator.js"
+    "data:import-navigator": "node src/db/importNavigator.js",
+    "data:sync-official": "node src/db/syncOfficialPages.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "cheerio": "^1.2.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -19,7 +21,8 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "openai": "^7.32.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "robots-parser": "^3.0.1"
   },
   "type": "module",
   "devDependencies": {

@@ -105,11 +105,17 @@ export function createNavigatorRepository(database) {
   }
 
   async function findLocations(terms = [], limit = 6) {
-    const roomCode = terms
+    const hasBuildingNumber = terms.some((term) => /^корпус\s+\d+$/iu.test(term));
+    const roomCode = !hasBuildingNumber && terms
       .flatMap((term) => term.split(/\s+/))
       .find((term) => /^[a-zа-яё-]*\d[a-zа-яё0-9-]*$/iu.test(term));
     if (roomCode) {
-      const rooms = await findRooms(roomCode);
+      let rooms = await findRooms(roomCode);
+      const buildingTerms = terms.filter((term) => /семеновск|автозаводск|корчаги|прянишнико|михалковск|павловск/.test(term));
+      if (buildingTerms.length) {
+        rooms = rooms.filter((room) => buildingTerms.some((term) =>
+          `${room.address || ""} ${room.building || ""}`.toLocaleLowerCase("ru-RU").replaceAll("ё", "е").includes(term)));
+      }
       return rooms.map((room) => ({
         id: `navigator-room-${room.id}`,
         type: "Аудитория",
@@ -127,11 +133,13 @@ export function createNavigatorRepository(database) {
       "найти",
       "пройти",
       "добраться",
+      "в", "на", "до", "адрес", "где", "находится",
     ]);
     const buildingCode =
       terms.find((term) => /^корпус\s+\S+$/iu.test(term))?.split(/\s+/)[1] ||
       null;
     const patterns = terms
+      .map((term) => term.toLocaleLowerCase('ru-RU').replaceAll('ё', 'е'))
       .filter((term) => !genericWords.has(term))
       .map(searchPattern);
     const source = await getSource();
@@ -141,7 +149,7 @@ export function createNavigatorRepository(database) {
        WHERE ($3::text IS NOT NULL AND (LOWER(building_id) = LOWER($3)
          OR LOWER($3) = ANY(regexp_split_to_array(LOWER(codes_in_room_names), ',\\s*'))))
           OR ($3::text IS NULL AND (cardinality($1::text[]) = 0
-            OR CONCAT_WS(' ', building_id, name, address) ILIKE ANY($1::text[])))
+            OR REPLACE(LOWER(CONCAT_WS(' ', building_id, name, address)), 'ё', 'е') LIKE ANY($1::text[])))
        ORDER BY name LIMIT $2`,
       [patterns, limit, buildingCode],
     );
