@@ -6,7 +6,7 @@ import { createNavigatorRepository } from "./src/repositories/navigatorRepositor
 import { createUserRepository } from "./src/repositories/userRepository.js";
 import { createAuthService } from "./src/services/authService.js";
 import { createAssistantService } from "./src/services/assistantService.js";
-import { createOpenAiClient } from "./src/services/openAiClient.js";
+import { createGenerationClient } from "./src/services/generationClient.js";
 
 const database = createDatabase(config.database);
 const campusRepository = createCampusRepository(database, {
@@ -15,12 +15,12 @@ const campusRepository = createCampusRepository(database, {
     ? createNavigatorRepository(database)
     : null,
 });
-const aiClient = createOpenAiClient(config.openAi);
+const aiClient = createGenerationClient(config);
 const assistantService = createAssistantService({
   campusRepository,
   aiClient,
   timeZone: config.campusTimeZone,
-  useAi: config.assistantMode === "openai",
+  useAi: Boolean(aiClient?.isConfigured()),
 });
 
 const authService = createAuthService({

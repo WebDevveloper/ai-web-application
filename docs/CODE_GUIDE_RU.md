@@ -18,7 +18,7 @@ server/index.js запускает Express. server/src/app.js соединяет
 
 Для «Какие пары завтра?» откройте intentClassifier.js, resolveStudyDate, затем assistantService.js и navigatorRepository.getSchedule. В запросе проверяются группа, день недели или дата экзамена и период действия записи. Ответ оформляется в responseFormatters.js. LLM в этом пути не нужна.
 
-Для «Как получить справку?» откройте campusRepository.searchKnowledge. Результат SQL содержит текст, заголовок и URL источника. В verified-data он возвращается как цитируемые фрагменты. В режиме LLM buildCampusPrompt формирует ограниченный контекст для OpenAI. Подробнее — SEARCH_AND_SOURCES.md.
+Для «Какие бывают стипендии?» откройте campusRepository.searchKnowledge. Результат SQL содержит текст, заголовок и URL источника. В verified-data он возвращается как цитируемые фрагменты. В режиме LLM buildCampusPrompt формирует ограниченный контекст для выбранного провайдера. Подробнее — SEARCH_AND_SOURCES.md.
 
 ## Как самостоятельно изменить функцию
 

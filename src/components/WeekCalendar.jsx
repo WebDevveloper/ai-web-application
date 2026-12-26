@@ -14,9 +14,8 @@ export default function WeekCalendar({
   onOpenCampus,
   initialDate,
 }) {
-  const [startDate, setStartDate] = useState(() =>
-    mondayOf(initialDate || campusToday()),
-  );
+  const [selectedDate, setSelectedDate] = useState(initialDate || campusToday());
+  const startDate = mondayOf(selectedDate);
   const [week, setWeek] = useState(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -57,16 +56,13 @@ export default function WeekCalendar({
             расписанием.
           </p>
         </div>
-        <span className="calendar-seal" aria-hidden="true">
-          <Icon name="calendar" />
-        </span>
       </header>
       <div className="calendar-toolbar">
         <div className="week-switch">
           <button
             className="icon-button"
             aria-label="Предыдущая неделя"
-            onClick={() => setStartDate(shiftDate(startDate, -7))}
+            onClick={() => setSelectedDate(shiftDate(selectedDate, -7))}
           >
             <Icon name="arrowLeft" />
           </button>
@@ -82,7 +78,7 @@ export default function WeekCalendar({
           <button
             className="icon-button"
             aria-label="Следующая неделя"
-            onClick={() => setStartDate(shiftDate(startDate, 7))}
+            onClick={() => setSelectedDate(shiftDate(selectedDate, 7))}
           >
             <Icon name="arrowRight" />
           </button>
@@ -91,21 +87,33 @@ export default function WeekCalendar({
           Перейти к дате
           <input
             type="date"
-            value={startDate}
+            value={selectedDate}
             min="2000-01-01"
             max="2099-12-31"
             onChange={(event) => {
               if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value))
-                setStartDate(mondayOf(event.target.value));
+                setSelectedDate(event.target.value);
             }}
           />
         </label>
         <button
           className="secondary-button"
-          onClick={() => setStartDate(mondayOf(campusToday()))}
+          onClick={() => setSelectedDate(campusToday())}
         >
-          Текущая неделя
+          Сегодня
         </button>
+      </div>
+      <div className="day-picker" role="group" aria-label="Дни недели">
+        {days.map(({ date, lessons }) => (
+          <button key={date} type="button" aria-pressed={selectedDate === date}
+            aria-label={formatCalendarDate(date, { weekday: "long", day: "numeric", month: "long" })}
+            aria-current={date === campusToday() ? "date" : undefined}
+            data-lessons={lessons.length > 0}
+            onClick={() => setSelectedDate(date)}>
+            <small>{formatCalendarDate(date, { weekday: "short" })}</small>
+            <strong>{formatCalendarDate(date, { day: "numeric" })}</strong>
+          </button>
+        ))}
       </div>
       {error && (
         <p className="error-banner" role="alert">
@@ -126,6 +134,7 @@ export default function WeekCalendar({
           return (
             <article
               className={`calendar-day ${day.date === campusToday() ? "is-today" : ""}`}
+              data-selected={day.date === selectedDate}
               key={day.date}
             >
               <header>
@@ -156,6 +165,11 @@ export default function WeekCalendar({
                         <small>{lesson.lessonType || "Занятие"}</small>
                         <h3>{lesson.subject}</h3>
                         {lesson.teacherName && <p>{lesson.teacherName}</p>}
+                        {/онлайн|online|дистанц|вебинар|zoom|^эор$/i.test([lesson.room, lesson.building, lesson.lessonType].filter(Boolean).join(" ")) ? (
+                          <button className="lesson-location" onClick={() => onAsk("Где ссылка на вебинар?")}>
+                            <Icon name="chat" /> Как подключиться
+                          </button>
+                        ) : (
                         <button
                           className="lesson-location"
                           onClick={() => onOpenCampus(lesson)}
@@ -163,6 +177,7 @@ export default function WeekCalendar({
                           <Icon name="pin" />
                           {lesson.room || lesson.building || "Уточнить место"}
                         </button>
+                        )}
                       </div>
                     ))}
                     {deadlines.map((deadline) => (

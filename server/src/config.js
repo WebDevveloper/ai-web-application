@@ -43,6 +43,15 @@ export const config = {
     connectionString: process.env.DATABASE_URL || "",
     useSsl: parseBoolean(process.env.DATABASE_SSL),
   },
+  cloudflare: {
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID || "",
+    apiKey: process.env.CLOUDFLARE_API_TOKEN || "",
+    model: process.env.CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b",
+  },
+  groq: {
+    apiKey: process.env.GROQ_API_KEY || "",
+    model: process.env.GROQ_MODEL || "qwen/qwen3.8-27b",
+  },
   openAi: {
     apiKey: process.env.OPENAI_API_KEY || "",
     model: process.env.OPENAI_MODEL || "gpt-6-luna",

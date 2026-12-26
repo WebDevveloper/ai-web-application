@@ -3,7 +3,7 @@ import { normalizeGroupCode } from "../utils/requestValidation.js";
 import { getIsoDate, isIsoDate } from "../utils/dateTime.js";
 import { validateSearchText } from "../repositories/navigatorRepository.js";
 
-export function createCampusRouter({ campusRepository, config }) {
+export function createCampusRouter({ campusRepository, config, assistantService }) {
   const router = Router();
 
   router.get("/groups", async (_request, response) => {
@@ -100,7 +100,7 @@ export function createCampusRouter({ campusRepository, config }) {
 
     try {
       const dashboard = await campusRepository.getDashboard(groupCode);
-      response.json(dashboard);
+      response.json({ ...dashboard, generationProvider: assistantService?.canGenerate ? config.assistantMode : null });
     } catch (error) {
       handleDatabaseError(
         error,

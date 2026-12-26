@@ -5,7 +5,7 @@ const INTENT_PATTERNS = {
   resources: /вебинар|онлайн[ -]занят|ссылк[а-яё]* на (?:лекц|занят)|зум|zoom|поэтаж|план[а-яё]* (?:здан|этаж)|черт[её]ж/i,
   deadline:
     /дедлайн|срок|когда\s+(сдать|сдавать)|до\s+какого|что\s+сдать|конц[ае]\s+недел/i,
-  schedule: /расписан|занят|пар[аыуе]|во\s+сколько|какие\s+предмет/i,
+  schedule: /расписан|следующ[а-яё]* пар|ближайш[а-яё]* пар|занят|пар[аыуе]|во\s+сколько|какие\s+предмет/i,
   teacher: /преподавател|препод(?:\s|$)|доцент|профессор/i,
   contact:
     /куда\s+обрат|к\s+кому|контакт|телефон|почт[аые]|деканат|учебн[а-яё]*\s+офис|поддержк/i,
@@ -37,6 +37,7 @@ const SEARCH_STOP_WORDS = new Set([
 ]);
 
 export function classifyIntent(question) {
+  if (/срок/i.test(question) && /справк|оформлен|получени|заявлен/i.test(question)) return "knowledge";
   for (const [intent, pattern] of Object.entries(INTENT_PATTERNS)) {
     if (pattern.test(question)) {
       return intent;

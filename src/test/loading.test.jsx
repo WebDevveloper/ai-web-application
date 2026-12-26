@@ -17,6 +17,7 @@ test('ожидание сообщает о задержке и очищает т
 
 test('ссылки на сторонние сервисы подписаны и открываются отдельно', () => {
   render(<CampusResources />);
+  expect(screen.getAllByRole('link')).toHaveLength(2);
   const link = screen.getByRole('link', { name: /Планы этажей/ });
   expect(link.getAttribute('href')).toBe('https://mpunav.ru/');
   expect(link.getAttribute('target')).toBe('_blank');

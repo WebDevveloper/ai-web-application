@@ -12,6 +12,8 @@ import EmptyState from "./components/EmptyState";
 import HomeDashboard from "./components/HomeDashboard";
 import LoadingState from "./components/LoadingState";
 import LoadingBubble from "./components/LoadingBubble";
+import Settings from "./components/Settings";
+import { readSettings } from "./utils/settings";
 import Sidebar from "./components/Sidebar";
 import TopBar from "./components/TopBar";
 
@@ -162,7 +164,7 @@ export default function App() {
   }
   if (isSessionLoading)
     return (
-      <div className="app-loading" role="status">
+      <div className="app-loading" data-motion={readSettings("campus-motion").reduceMotion ? "off" : "auto"}>
         <LoadingState />
       </div>
     );
@@ -210,7 +212,21 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
   const [initialChats] = useState(() => loadChats(storageKey));
   const [chats, setChats] = useState(initialChats.chats);
   const [activeChatId, setActiveChatId] = useState(initialChats.activeChatId);
-  const [activeView, setActiveView] = useState("home");
+  const settingsKey = `campus-settings:${user?.id || "guest"}`;
+  const [preferences, setPreferences] = useState(() => readSettings(settingsKey));
+  const [activeView, setActiveView] = useState(preferences.calendarFirst ? "calendar" : "home");
+  const [selectedLesson, setSelectedLesson] = useState(null);
+
+  function saveSettings(next) {
+    setPreferences(next);
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify(next));
+      // Заставка открывается до того, как станет известен профиль.
+      localStorage.setItem("campus-motion", JSON.stringify({ reduceMotion: next.reduceMotion }));
+    } catch {
+      // Если браузер запретил хранение, настройки действуют до перезагрузки.
+    }
+  }
   const [draft, setDraft] = useState("");
   const [dashboard, setDashboard] = useState(null);
   const [dashboardError, setDashboardError] = useState("");
@@ -221,6 +237,9 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
   const [calendarDate, setCalendarDate] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const chatEndRef = useRef(null);
+
+  const provider = dashboard?.generationProvider;
+  const allowGeneration = Boolean(provider && preferences.provider === provider);
 
   const activeChat = useMemo(
     () => chats.find((chat) => chat.id === activeChatId) || chats[0],
@@ -275,8 +294,9 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
   }, [groupCode]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeChat?.messages, isAnswerLoading]);
+    const reduce = preferences.reduceMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    chatEndRef.current?.scrollIntoView({ behavior: reduce ? "instant" : "smooth" });
+  }, [activeChat?.messages, isAnswerLoading, preferences.reduceMotion]);
 
   function updateActiveChat(updater) {
     setChats((currentChats) =>
@@ -293,6 +313,8 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
 
   function openPanel(name, action = {}) {
     setIsMobileMenuOpen(false);
+    if (name === "ask") return askFromPanel(action.question);
+    setSelectedLesson(action.lesson || null);
     if (name === "calendar") {
       setCalendarDate(action.startDate || null);
       openView("calendar");
@@ -362,13 +384,11 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
     openView("chat");
 
     try {
-      const apiMessages = nextMessages.map(({ role, content }) => ({
-        role,
-        content,
-      }));
-      const response = await askAssistant(apiMessages, { groupCode });
+      const context = allowGeneration ? { groupCode, allowGeneration } : { groupCode };
+      const response = await askAssistant([{ role: "user", content: text }], context);
       const assistantMessage = createMessage("assistant", response.answer, {
         answerType: response.answerType,
+        answerMode: response.answerMode,
         sources: response.sources,
         actions: response.actions,
       });
@@ -392,7 +412,7 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-motion={preferences.reduceMotion ? "off" : "auto"}>
       <Sidebar
         user={user}
         onOpenAccount={onOpenAccount}
@@ -425,6 +445,7 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
             error={dashboardError}
             groupCode={groupCode}
             isLoading={isDashboardLoading}
+            allowGeneration={allowGeneration}
             onAsk={sendMessage}
             onOpenDrawer={openPanel}
           />
@@ -434,7 +455,7 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
             initialDate={calendarDate}
             groupCode={groupCode}
             onAsk={sendMessage}
-            onOpenCampus={() => openPanel("campus")}
+            onOpenCampus={(lesson) => openPanel("campus", { lesson })}
           />
         ) : (
           <section key="chat" className="chat-view">
@@ -484,9 +505,14 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
         )}
       </main>
 
+      {drawerName === "settings" && (
+        <Settings preferences={preferences} onChange={saveSettings} provider={provider}
+          onClose={() => setDrawerName(null)} />
+      )}
       <ContextDrawer
+        lesson={selectedLesson}
         dashboard={dashboard}
-        name={drawerName}
+        name={drawerName === "settings" ? null : drawerName}
         onAsk={askFromPanel}
         onOpenCalendar={() => openPanel("calendar")}
         onClose={() => setDrawerName(null)}

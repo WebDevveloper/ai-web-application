@@ -5,13 +5,15 @@ import Modal from "./Modal";
 import Icon from "./Icon";
 import CampusMap from "./CampusMap";
 
-function CampusPanel({ locations }) {
+function CampusPanel({ locations, lesson }) {
   const [selectedLocation, setSelectedLocation] = useState(
-    locations[0] || null,
+    lesson ? null : locations[0] || null,
   );
   return (
     <>
+      {lesson && <p className="lesson-hint">{lesson.subject} · {lesson.room || lesson.building || "Место уточняется"}</p>}
       <DirectorySearch
+        initialQuery={lesson?.room || lesson?.building || ""}
         key="rooms"
         kind="rooms"
         onSelectLocation={setSelectedLocation}
@@ -61,6 +63,7 @@ function DrawerItem({ label, title, description }) {
 
 export default function ContextDrawer({
   dashboard,
+  lesson,
   name,
   onClose,
   onAsk,
@@ -82,7 +85,6 @@ export default function ContextDrawer({
     >
       {name === "day" && (
         <>
-          <CampusResources />
           <div className="drawer-label">МОЙ ДЕНЬ</div>
           <h2>Расписание и сроки</h2>
           <p>Данные для выбранной учебной группы.</p>
@@ -127,7 +129,7 @@ export default function ContextDrawer({
           <div className="drawer-label">НАВИГАЦИЯ ПО КАМПУСУ</div>
           <h2>Корпуса и аудитории</h2>
           <p>Адреса и ориентиры берутся из кампусного справочника.</p>
-          <CampusPanel locations={locations} />
+          <CampusPanel locations={locations} lesson={lesson} />
           <CampusResources />
         </>
       )}
@@ -157,7 +159,7 @@ export default function ContextDrawer({
               [
                 "УЧЕБНЫЙ ПРОЦЕСС",
                 "Документы и справки",
-                "Как получить справку об обучении?",
+                "Как получить справку о статусе студента?",
                 "document",
               ],
               [

@@ -101,8 +101,9 @@ test("knowledge questions send only retrieved context to AI", async () => {
   });
 
   const result = await service.answer({
-    messages: [{ role: "user", content: "Как получить справку?" }],
+    messages: [{ role: "user", content: "Как получить справку для соцзащиты?" }],
     groupCode: "261-321",
+    allowGeneration: true,
   });
 
   assert.match(modelRequest.messages.at(-1).content, /Подтверждённая инструкция/);
@@ -188,10 +189,12 @@ test("AI provider failure falls back to verified data", async () => {
   });
 
   const result = await service.answer({
-    messages: [{ role: "user", content: "Как получить справку?" }],
+    messages: [{ role: "user", content: "Как получить справку для соцзащиты?" }],
     groupCode: "261-321",
+    allowGeneration: true,
   });
 
+  assert.equal(result.answerMode, "fallback");
   assert.equal(result.answerType, "verified_data");
   assert.match(result.answer, /Подтверждённая инструкция/);
 });
@@ -206,9 +209,10 @@ test('пустой справочник корпусов не блокирует
   assert.match(response.answer, /Официальный адрес/);
 });
 
-test('вебинар ведёт к сервису, помощник не выдумывает приглашение', async () => {
+test('вопрос о вебинаре открывает календарь, помощник не выдумывает приглашение', async () => {
   const service = createAssistantService({ campusRepository: createRepository(), aiClient: {} });
   const response = await service.answer({ messages: [{ role: 'user', content: 'Дай ссылку на вебинар' }], groupCode: '261-321' });
-  assert.equal(response.sources[0].url, 'https://mosrasp.ru/');
+  assert.deepEqual(response.sources, []);
+  assert.equal(response.actions[0].type, 'calendar');
   assert.match(response.answer, /не хранит/);
 });

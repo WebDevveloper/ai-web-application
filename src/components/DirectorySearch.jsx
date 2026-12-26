@@ -1,29 +1,42 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { searchDirectory } from "../api/campusApi";
 import Icon from "./Icon";
 
-export default function DirectorySearch({ kind, onSelectLocation }) {
-  const [query, setQuery] = useState("");
+export default function DirectorySearch({ kind, onSelectLocation, initialQuery = "" }) {
+  const [query, setQuery] = useState(initialQuery);
+  const [submitted, setSubmitted] = useState(initialQuery);
   const [results, setResults] = useState(null);
   const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(Boolean(initialQuery));
   const isTeacherSearch = kind === "teachers";
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
     if (!query.trim() || isLoading) return;
-    setIsLoading(true);
     setError("");
     setResults(null);
-    try {
-      const data = await searchDirectory(kind, query.trim());
-      setResults(data.results);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setIsLoading(false);
-    }
+    setIsLoading(true);
+    setSubmitted(query.trim());
   }
+
+  useEffect(() => {
+    if (!submitted) return;
+    let cancelled = false;
+    searchDirectory(kind, submitted)
+      .then(({ results }) => {
+        if (!cancelled) setResults(results);
+      })
+      .catch((requestError) => {
+        if (!cancelled) setError(requestError.message);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+          setSubmitted("");
+        }
+      });
+    return () => { cancelled = true; };
+  }, [kind, submitted]);
 
   return (
     <section

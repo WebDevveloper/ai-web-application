@@ -42,7 +42,7 @@ export default function TopBar({
           </strong>
         </button>
         {!user && (
-          <button className="login-button" onClick={onOpenAccount}>
+          <button className="login-button" aria-label="Войти" onClick={onOpenAccount}>
             <Icon name="login" />
             <span>Войти</span>
           </button>

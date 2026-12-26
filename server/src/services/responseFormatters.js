@@ -158,7 +158,8 @@ export function formatContactResponse(departments) {
 }
 
 export function formatKnowledgeResponse(chunks) {
-  const lines = chunks.slice(0, 3).map((chunk) => {
+  const excerpts = chunks.slice(0, 3);
+  const lines = excerpts.map((chunk) => {
     const heading = chunk.sectionPath || chunk.heading;
     return `• ${heading}: ${chunk.content}`;
   });
@@ -166,7 +167,7 @@ export function formatKnowledgeResponse(chunks) {
   return {
     answer: `По данным подключённых официальных материалов:\n${lines.join("\n")}`,
     answerType: "verified_data",
-    sources: sourcesFromKnowledge(chunks),
+    sources: sourcesFromKnowledge(excerpts),
     actions: [],
   };
 }

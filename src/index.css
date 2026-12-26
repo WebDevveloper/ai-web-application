@@ -1100,7 +1100,7 @@ button:disabled {
 .chat-composer {
   padding: 9px;
   display: grid;
-  grid-template-columns: 38px 1fr 42px;
+  grid-template-columns: minmax(0, 1fr) 42px;
   align-items: end;
   gap: 6px;
   border: 1px solid #cbc9c2;
@@ -1120,16 +1120,9 @@ button:disabled {
   font-size: 12px;
   line-height: 1.5;
 }
-.attach-button,
 .send-button {
   border: 0;
   border-radius: 12px 12px 12px 4px;
-}
-.attach-button {
-  width: 37px;
-  height: 37px;
-  color: var(--muted);
-  background: #efede7;
 }
 .send-button {
   width: 41px;
@@ -1501,7 +1494,6 @@ textarea:focus-visible {
 }
 
 .ask-row button,
-.attach-button,
 .send-button {
   display: inline-flex;
   align-items: center;
@@ -1825,13 +1817,39 @@ textarea:focus-visible {
   max-width: 600px;
 }
 
-.calendar-seal {
-  width: 70px;
-  height: 70px;
-  display: grid;
-  place-items: center;
-  border: 7px solid var(--ink);
-  border-radius: 50%;
+
+.day-picker { display: none; }
+@media (min-width: 781px) {
+  .topbar .menu-button { display: none; }
+}
+@media (max-width: 780px) {
+  .day-picker {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .day-picker button {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    padding: 8px 0 5px;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .day-picker button[aria-pressed="true"] { background: var(--ink); color: white; }
+  .day-picker small { text-transform: uppercase; font-size: 11px; }
+  .day-picker button::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .day-picker button[data-lessons="true"]::after { background: var(--coral); }
+  .calendar-view .week-grid { grid-template-columns: 1fr; }
+  .calendar-day[data-selected="false"] { display: none; }
 }
 
 .calendar-toolbar {
@@ -2039,9 +2057,6 @@ textarea:focus-visible {
   .calendar-view {
     padding: 22px 14px 35px;
   }
-  .calendar-seal {
-    display: none;
-  }
   .top-actions {
     gap: 4px;
   }
@@ -2100,7 +2115,7 @@ textarea:focus-visible {
 }
 
 /* Короткие переходы не задерживают действия пользователя. */
-.home-view, .chat-view, .week-calendar, .message, dialog[open] {
+.home-view, .chat-view, .calendar-view, .message, dialog[open] {
   animation: campus-appear 200ms ease-out;
 }
 button, .campus-resources a {
@@ -2114,18 +2129,78 @@ button, .campus-resources a {
 .loading-state > span:last-child { font-size: 13px; line-height: 1.5; color: #625f58; }
 .loading-state-compact { justify-items: start; text-align: left; margin: 0; padding: 14px; gap: 8px; }
 .loading-state-compact strong { font-size: 14px; }
-.campus-orbit { position: relative; display: block; width: 56px; height: 56px; border: 1px solid #d9d4c8; border-radius: 50%; animation: campus-orbit 5s linear infinite; }
-.campus-orbit i { position: absolute; display: block; width: 9px; height: 9px; border-radius: 50%; background: #414a36; top: -4px; left: 23px; }
-.campus-orbit i:nth-child(2) { top: 37px; left: 1px; background: #aba17e; }
-.campus-orbit i:nth-child(3) { top: 37px; left: 44px; background: #c58b68; }
-.loading-state-compact .campus-orbit { width: 28px; height: 28px; }
-.loading-state-compact .campus-orbit i { width: 5px; height: 5px; left: 11px; top: -2px; }
-.loading-state-compact .campus-orbit i:nth-child(2) { top: 19px; left: 0; }
-.loading-state-compact .campus-orbit i:nth-child(3) { top: 19px; left: 22px; }
+.campus-orbit {
+  --diameter: 54px;
+  width: var(--diameter);
+  aspect-ratio: 1;
+  border: 1px solid #d9d4c8;
+  border-radius: 50%;
+}
+.loading-state-compact .campus-orbit { --diameter: 28px; }
+.campus-orbit > span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  animation: campus-orbit 3s linear infinite;
+}
+.campus-orbit i {
+  grid-area: 1 / 1;
+  width: 18%;
+  aspect-ratio: 1;
+  background: #414a36;
+  border-radius: 50%;
+  transform: rotate(var(--angle, 0deg)) translateY(calc(var(--diameter) / -2));
+  animation: campus-pulse 3s ease-in-out infinite;
+}
+.campus-orbit i:nth-child(2) { --angle: 120deg; background: #aba17e; animation-delay: -1s; }
+.campus-orbit i:nth-child(3) { --angle: 240deg; background: #c58b68; animation-delay: -2s; }
 @keyframes campus-orbit { to { transform: rotate(360deg); } }
-.campus-resources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0; }
+@keyframes campus-pulse { 50% { opacity: .65; scale: .88; } }
+
+.question-label, .settings-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.question-label button {
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: #233834;
+  background: #e4efe5;
+}
+.question-label .icon { width: 15px; height: 15px; }
+.answer-mode { display: block; color: #40614c; margin-bottom: 8px; font-size: 12px; }
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  cursor: pointer;
+}
+.settings input { width: 19px; height: 19px; accent-color: var(--ink); flex: none; }
+.settings p { color: #55605c; font-size: 14px; line-height: 1.5; margin: 8px 0 20px; }
+.settings-actions { flex-wrap: wrap; }
+.calendar-day[data-selected="true"] { box-shadow: inset 0 3px #3156b8; }
+.lesson-hint { padding: 12px; background: var(--mint-soft); border-radius: 10px; }
+[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+.campus-resources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 20px 0; }
 .campus-resources h3, .campus-resources > small { grid-column: 1 / -1; margin: 0; }
 .campus-resources a { color: inherit; text-decoration: none; border: 1px solid #d9d4c8; border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+.campus-resources strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.campus-resources .icon { width: 18px; height: 18px; flex: none; }
 .campus-resources a:hover { background: #f4f1e8; border-color: #857c64; }
 .campus-resources a span, .campus-resources > small { font-size: 12px; line-height: 1.5; color: #625f58; }
 .context-drawer .campus-resources { grid-template-columns: 1fr; }

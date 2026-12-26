@@ -50,5 +50,28 @@ test("профиль, календарь и помощь работают на d
     ),
   ).toBe(true);
   await page.screenshot({ path: "test-results/mobile.png", fullPage: true });
+  await expect(page.locator(".calendar-day:visible")).toHaveCount(1);
+  const tabs = page.getByRole("group", { name: "Дни недели" }).getByRole("button");
+  await tabs.nth(2).click();
+  await expect(tabs.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".calendar-day:visible header")).toContainText("ср");
   expect(errors).toEqual([]);
+});
+
+test("справка без ключа, источники и настройки при повторном входе", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Дискретная математика")).toBeVisible();
+  await page.screenshot({ path: "test-results/home.png", fullPage: true });
+  await page.getByText("Как получить справку о статусе студента?").click();
+  await expect(page.locator(".answer-text")).toContainText("удостоверяющий личность");
+  await expect(page.locator(".source-card")).toHaveAttribute("href", /mospolytech\.ru/);
+  await page.getByRole("button", { name: "Настройки" }).click();
+  await page.getByLabel("При запуске открывать календарь").check();
+  await page.getByLabel("Отключить анимацию").check();
+  await page.getByRole("button", { name: "Готово" }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Календарь" })).toBeVisible();
+  await expect(page.locator(".calendar-view")).toHaveCSS("animation-name", "none");
+  await page.getByLabel("Перейти к дате").fill("2026-12-30");
+  await expect(page.getByLabel("Перейти к дате")).toHaveValue("2026-12-30");
 });

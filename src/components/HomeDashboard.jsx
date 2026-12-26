@@ -4,7 +4,7 @@ import Icon from "./Icon";
 import { useState } from "react";
 
 const suggestedQuestions = [
-  "Как получить справку в социальные учреждения?",
+  "Как получить справку о статусе студента?",
   "Где находится главный корпус?",
   "Куда написать, если не работает LMS?",
 ];
@@ -18,6 +18,7 @@ export default function HomeDashboard({
   error,
   groupCode,
   isLoading,
+  allowGeneration,
   onAsk,
   onOpenDrawer,
 }) {
@@ -48,17 +49,23 @@ export default function HomeDashboard({
             <span /> ПОМОЩНИК ПО КАМПУСУ
           </div>
           <h1>
-            Что нужно
+            Чем помочь
             <br />
-            узнать или сделать?
+            сегодня?
           </h1>
           <p>
-            Найду ответ в материалах Политеха, покажу источник и помогу перейти
-            к следующему шагу.
+            Подскажу, где пройдёт пара, как оформить справку и куда обратиться с вопросом.
           </p>
         </div>
         <form className="ask-box" onSubmit={handleSubmit}>
-          <label htmlFor="home-question">Ваш вопрос</label>
+          <div className="question-label">
+            <label htmlFor="home-question">Ваш вопрос</label>
+            {dashboard?.generationProvider && (
+              <button type="button" onClick={() => onOpenDrawer("settings")}>
+                {allowGeneration ? "ИИ включён" : "Подключить ИИ"} <Icon name="settings" />
+              </button>
+            )}
+          </div>
           <div className="ask-row">
             <input
               id="home-question"
@@ -84,8 +91,7 @@ export default function HomeDashboard({
         </form>
       </section>
 
-      <CampusResources />
-      {isLoading && <LoadingState compact />}
+      {isLoading && <LoadingState compact dashboard />}
       {error && (
         <div className="dashboard-notice">
           <strong>Данные кампуса пока не загружены.</strong>
@@ -129,7 +135,7 @@ export default function HomeDashboard({
                   </div>
                   <button
                     type="button"
-                    onClick={() => onOpenDrawer("campus")}
+                    onClick={() => onOpenDrawer("campus", { lesson })}
                     aria-label="Корпуса и аудитории"
                   >
                     <Icon name="pin" />
@@ -184,7 +190,7 @@ export default function HomeDashboard({
             </div>
           ) : (
             <p className="empty-card-text">
-              Подтверждённые дедлайны группы пока не подключены.
+              В расписании группы пока нет ближайших сроков сдачи.
             </p>
           )}
         </article>
@@ -223,7 +229,7 @@ export default function HomeDashboard({
             <button
               type="button"
               onClick={() =>
-                onAsk("Как получить справку в социальные учреждения?")
+                onAsk("Как получить справку о статусе студента?")
               }
             >
               <i>
@@ -238,6 +244,7 @@ export default function HomeDashboard({
           </div>
         </article>
       </section>
+      <CampusResources />
     </section>
   );
 }

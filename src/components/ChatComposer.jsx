@@ -25,14 +25,6 @@ export default function ChatComposer({ value, onChange, onSubmit, isLoading }) {
   return (
     <div className="chat-composer-wrap">
       <div className="chat-composer">
-        <button
-          className="attach-button"
-          type="button"
-          aria-label="Прикрепить файл"
-          disabled
-        >
-          <Icon name="plus" />
-        </button>
         <textarea
           ref={textareaRef}
           value={value}

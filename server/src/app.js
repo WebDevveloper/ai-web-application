@@ -86,7 +86,7 @@ export function createApp({
   });
   app.use("/api", createSessionMiddleware({ authService, config }));
   app.use("/api/auth", createAuthRouter({ authService, config }));
-  app.use("/api", createCampusRouter({ campusRepository, config }));
+  app.use("/api", createCampusRouter({ campusRepository, config, assistantService }));
   app.use("/api", createChatRouter({ assistantService, config }));
   app.use("/api", createFeedbackRouter({ campusRepository }));
   app.use("/api", (_request, response) => {

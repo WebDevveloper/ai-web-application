@@ -2,7 +2,7 @@ import Icon from "./Icon";
 import { useState } from "react";
 import { sendFeedback } from "../api/campusApi";
 
-function SourceCard({ source }) {
+function SourceCard({ source, number }) {
   const isSnapshot = source.type === "snapshot";
   const dateValue = isSnapshot ? source.importedAt : source.updatedAt;
   const updatedAt = dateValue
@@ -15,7 +15,7 @@ function SourceCard({ source }) {
   const content = (
     <>
       <small>{isSnapshot ? "СНИМОК ДАННЫХ" : "ИСТОЧНИК"}</small>
-      <strong>{source.title}</strong>
+      <strong>{number && `[${number}] `}{source.title}</strong>
       <span>
         {updatedAt
           ? `${isSnapshot ? "Загружено" : "Проверено"} ${updatedAt}`
@@ -75,13 +75,21 @@ export default function ChatMessage({ message, onAction }) {
       </div>
       <div className="assistant-message-body">
         <div className="assistant-bubble">
+          {message.answerMode && (
+            <small className="answer-mode">
+              {message.answerMode === "generated" && "Ответ ИИ по источникам"}
+              {message.answerMode === "extract" && "Из материалов Политеха"}
+              {message.answerMode === "fallback" && "Не удалось получить объяснение ИИ. Показываю источник."}
+            </small>
+          )}
           <p className="answer-text">{message.content}</p>
 
           {message.sources?.length > 0 && (
             <div className="source-list">
-              {message.sources.map((source) => (
+              {message.sources.map((source, index) => (
                 <SourceCard
                   key={source.id || `${source.title}-${source.section}`}
+                  number={message.answerMode === "generated" ? index + 1 : null}
                   source={source}
                 />
               ))}

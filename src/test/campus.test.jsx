@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import App from "../App";
 import CampusMap from "../components/CampusMap";
 import AccountDialog from "../components/AccountDialog";
-import { getDashboard, getGroups, getScheduleWeek } from "../api/campusApi";
+import { getDashboard, getGroups, getScheduleWeek, searchDirectory } from "../api/campusApi";
 import { askAssistant } from "../api/chatApi";
 import { apiRequest } from "../api/http";
 import { mondayOf, shiftDate } from "../utils/calendarDates";
@@ -136,7 +136,7 @@ test("смена пользователя не показывает истори
     name: /Учебная группа 261-322, изменить/,
   });
   expect(screen.queryByText("Чужой диалог")).toBeNull();
-  expect(getDashboard).toHaveBeenCalledWith("261-322");
+  await waitFor(() => expect(getDashboard).toHaveBeenCalledWith("261-322"));
 });
 
 test("ошибка регистрации видна, неподключённая группа не отправляется", async () => {
@@ -219,4 +219,33 @@ test("действие ответа открывает неделю указан
   await waitFor(() =>
     expect(getScheduleWeek).toHaveBeenLastCalledWith("261-321", "2026-11-09"),
   );
+});
+
+test("внешний пересказ включается явно и не получает предыдущий диалог", async () => {
+  const user = userEvent.setup();
+  getDashboard.mockResolvedValue({ generationProvider: "groq" });
+  askAssistant.mockResolvedValue({ answer: "Объяснение [1]", answerMode: "generated",
+    sources: [{ id: "doc", title: "Правила" }], actions: [] });
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Подключить ИИ" }));
+  await user.click(screen.getByLabelText("Объяснять документы с помощью ИИ"));
+  await user.click(screen.getByText("Готово"));
+  await user.click(screen.getByText("Как получить справку о статусе студента?"));
+  await screen.findByText("Ответ ИИ по источникам");
+  expect(screen.getByText("[1] Правила")).toBeTruthy();
+  await user.type(screen.getByPlaceholderText("Напишите вопрос о кампусе…"), "Что взять?{Enter}");
+  await waitFor(() => expect(askAssistant).toHaveBeenLastCalledWith(
+    [{ role: "user", content: "Что взять?" }],
+    { groupCode: "261-321", allowGeneration: true },
+  ));
+});
+
+test("календарь запрашивает аудиторию нажатой пары и не открывает случайный корпус", async () => {
+  const user = userEvent.setup();
+  searchDirectory.mockResolvedValue({ results: [{ id: "r", room: "А101", building: "Корпус на Семёновской" }] });
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Календарь", exact: true }));
+  await user.click(await screen.findByRole("button", { name: "А101" }));
+  await screen.findByText("Корпус на Семёновской");
+  expect(searchDirectory).toHaveBeenCalledWith("rooms", "А101");
 });

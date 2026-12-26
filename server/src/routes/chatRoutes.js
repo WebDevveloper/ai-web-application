@@ -30,7 +30,11 @@ export function createChatRouter({ assistantService, config }) {
     }
 
     try {
-      const answer = await assistantService.answer({ messages, groupCode });
+      const answer = await assistantService.answer({
+        messages,
+        groupCode,
+        allowGeneration: request.body?.context?.allowGeneration === true,
+      });
       response.json(answer);
     } catch (error) {
       if (error.code === "AI_NOT_CONFIGURED") {

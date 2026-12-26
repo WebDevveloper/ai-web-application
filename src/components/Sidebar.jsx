@@ -87,6 +87,10 @@ export default function Sidebar({
             <Icon name="teacher" />
             <span>Преподаватели</span>
           </button>
+          <button className="nav-item" type="button" onClick={() => onOpenDrawer("settings")}>
+            <Icon name="settings" />
+            <span>Настройки</span>
+          </button>
         </nav>
 
         <section className="recent-chats" aria-label="Последние диалоги">
@@ -133,7 +137,7 @@ export default function Sidebar({
           <span>
             <strong>{user?.displayName || "Гостевой профиль"}</strong>
             <small>
-              {groupCode} · {user ? "Моя группа" : "Выбрать группу / войти"}
+              {groupCode} · {user ? "Моя группа" : "Выбрать группу"}
             </small>
           </span>
         </button>

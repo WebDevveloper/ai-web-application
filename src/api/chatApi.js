@@ -7,6 +7,7 @@ export async function askAssistant(messages, context = {}) {
   });
   return {
     answer: data.answer || "Ассистент вернул пустой ответ.",
+    answerMode: data.answerMode,
     answerType: data.answerType || "general",
     sources: Array.isArray(data.sources) ? data.sources : [],
     actions: Array.isArray(data.actions) ? data.actions : [],

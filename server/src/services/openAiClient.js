@@ -9,7 +9,7 @@ export function createOpenAiClient({
 }) {
   // Создаём клиент один раз при запуске backend, а не при каждом вопросе.
   const client = apiKey
-    ? new OpenAI({ apiKey, timeout: timeoutMs, maxRetries: 1 })
+    ? new OpenAI({ apiKey, timeout: timeoutMs, maxRetries: 0 })
     : null;
 
   return {
@@ -35,7 +35,7 @@ export function createOpenAiClient({
         });
         const answer = response.output_text?.trim();
 
-        if (!answer) {
+        if (!answer || response.status === "incomplete") {
           console.error(
             "OpenAI returned no answer",
             response.incomplete_details?.reason || response.status,
