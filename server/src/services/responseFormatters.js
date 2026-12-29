@@ -120,7 +120,9 @@ export function formatLocationResponse(locations) {
   });
 
   return {
-    answer: `Подходящие места:\n${lines.join("\n")}`,
+    answer: locations[0].roomMissing
+      ? `Этой аудитории нет в справочнике. По буквам в номере нашёл корпус:\n${lines.join("\n")}`
+      : `Подходящие места:\n${lines.join("\n")}`,
     answerType: "location",
     sources: collectSources(locations),
     actions: [{ type: "campus", label: "Открыть справочник кампуса" }],

@@ -206,6 +206,14 @@ test("миграция, импорт, SQL и API навигатора во вс�
       for (const query of ["ав 2207", "АВ2207", "AV-2207", "ауд. Ав 2207", "2207"]) {
         assert.equal((await navigator.findRooms(query))[0].id, 9);
       }
+      const [building] = await navigator.findRooms("Д 999");
+      assert.equal(building.roomMissing, true);
+      assert.equal(building.building, "Главный корпус");
+      assert.equal(building.room, undefined);
+      assert.deepEqual(await navigator.findRooms("999"), []);
+      const [location] = await navigator.findLocations(["д999"]);
+      assert.equal(location.type, "Корпус");
+      assert.equal(location.roomMissing, true);
       const teachers = await navigator.findTeachers("Зайцев");
       assert.equal(teachers[0].email, null);
       assert.deepEqual(teachers[0].subjects, ["Алгебра"]);

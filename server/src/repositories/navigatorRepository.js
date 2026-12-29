@@ -1,5 +1,5 @@
 import { isCloseSurname, roomQuery } from "../services/directorySearch.js";
-import { normalizeSearchText } from "../services/searchVocabulary.js";
+import { buildingSearchTerms, normalizeSearchText } from "../services/searchVocabulary.js";
 import { isIsoDate } from "../utils/dateTime.js";
 
 function searchPattern(text) {
@@ -138,7 +138,18 @@ export function createNavigatorRepository(database) {
                 "buildingCode", room, id LIMIT 5`,
       [searchPattern(key), key, searchPattern(normalizeSearchText(text))],
     );
-    return result.rows.map(room => ({ ...room, source }));
+    if (result.rows.length) return result.rows.map(room => ({ ...room, source }));
+
+    // Снимок расписания содержит не все аудитории. По коду можно
+    // подсказать адрес здания, но не расположение кабинета внутри него.
+    const prefix = key.match(/^([а-я]{1,3})\d{3,5}[а-я]?$/u)?.[1];
+    if (!prefix) return [];
+    let buildings = await findLocations([`корпус ${prefix}`]);
+    const aliases = buildingSearchTerms(prefix);
+    if (!buildings.length && aliases.length) buildings = await findLocations(aliases);
+    return buildings.map(({ id, name, address, directions }) => ({
+      id, building: name, address, transport: directions, roomMissing: true, source,
+    }));
   }
 
   async function findLocations(terms = [], limit = 6) {
@@ -155,7 +166,8 @@ export function createNavigatorRepository(database) {
       }
       return rooms.map((room) => ({
         id: `navigator-room-${room.id}`,
-        type: "Аудитория",
+        type: room.roomMissing ? "Корпус" : "Аудитория",
+        roomMissing: room.roomMissing,
         room: room.room,
         name: room.building || "Корпус не указан",
         address: room.address,

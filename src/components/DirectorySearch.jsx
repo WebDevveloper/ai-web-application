@@ -52,7 +52,7 @@ export default function DirectorySearch({ kind, onSelectLocation, initialQuery =
           maxLength={100}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={
-            isTeacherSearch ? "Например, Зайцев" : "Например, АВ 2207, Д108 или БС"
+            isTeacherSearch ? "Например, Зайцев" : "Например, АВ 2304, Д108 или БС"
           }
         />
         <button
@@ -70,12 +70,15 @@ export default function DirectorySearch({ kind, onSelectLocation, initialQuery =
             ? "Не нашли преподавателя. Попробуйте первые буквы фамилии."
             : "В справочнике нет совпадений. Попробуйте только номер без букв или выберите корпус ниже."}</p>
         )}
+        {results?.[0]?.roomMissing && (
+          <p>Этой аудитории нет в справочнике. По буквам в номере нашли корпус:</p>
+        )}
         {results?.[0]?.approximate && <p>Точного совпадения нет. Возможно, вы имели в виду:</p>}
         {results?.map((item) => (
           <div className="drawer-item" key={item.id}>
             <small>ИЗ ЗАГРУЖЕННОГО СПРАВОЧНИКА</small>
             <strong>
-              {isTeacherSearch ? item.fullName : `Аудитория ${item.room}`}
+              {isTeacherSearch ? item.fullName : item.roomMissing ? item.building : `Аудитория ${item.room}`}
             </strong>
             {isTeacherSearch ? (
               <>
@@ -89,7 +92,7 @@ export default function DirectorySearch({ kind, onSelectLocation, initialQuery =
               </>
             ) : (
               <>
-                <span>{item.building || "Корпус не указан"}</span>
+                {!item.roomMissing && <span>{item.building || "Корпус не указан"}</span>}
                 <span>
                   {[item.address, item.transport].filter(Boolean).join(" · ")}
                 </span>
