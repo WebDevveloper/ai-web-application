@@ -1,0 +1,27 @@
+[
+  {
+    "key": "polytech-contacts",
+    "url": "https://mospolytech.ru/ob-universitete/adresa-i-kontakty/",
+    "title": "Адреса и контакты Московского Политеха"
+  },
+  {
+    "key": "polytech-grants",
+    "url": "https://mospolytech.ru/sveden/grants/",
+    "title": "Стипендии и меры поддержки"
+  },
+  {
+    "key": "polytech-schedule",
+    "url": "https://mospolytech.ru/obuchauschimsya/raspisaniya/",
+    "title": "Расписания Московского Политеха"
+  },
+  {
+    "key": "polytech-mfc",
+    "url": "https://mospolytech.ru/obuchauschimsya/uslugi-mnogofunkcionalnogo-centra/",
+    "title": "Услуги Многофункционального центра"
+  },
+  {
+    "key": "polytech-dormitories",
+    "url": "https://mospolytech.ru/obschejitiya/",
+    "title": "Общежития"
+  }
+]
