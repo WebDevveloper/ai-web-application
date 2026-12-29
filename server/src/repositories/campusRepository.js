@@ -277,6 +277,18 @@ export function createCampusRepository(
     findLocations,
     findDepartments,
     searchKnowledge,
+    async getVerifiedChunks(ids) {
+      const result = await database.query(
+        `SELECT c.id, c.heading, c.content, c.section_path AS "sectionPath",
+                s.id AS "sourceId", s.title AS "sourceTitle",
+                s.canonical_url AS "sourceUrl", s.last_checked_at AS "sourceUpdatedAt"
+         FROM knowledge_chunks c JOIN knowledge_sources s ON s.id = c.source_id
+         WHERE s.status = 'verified' AND c.id = ANY($1::uuid[])
+         ORDER BY array_position($1::uuid[], c.id)`,
+        [ids],
+      );
+      return result.rows;
+    },
     findTeachers: (query) =>
       navigatorRepository
         ? navigatorRepository.findTeachers(query)

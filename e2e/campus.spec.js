@@ -75,3 +75,31 @@ test("справка без ключа, источники и настройки
   await page.getByLabel("Перейти к дате").fill("2026-12-30");
   await expect(page.getByLabel("Перейти к дате")).toHaveValue("2026-12-30");
 });
+
+test("тема справки сохраняется после уточнений, но не переходит в новый чат", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Как получить справку о статусе студента?").click();
+  const answers = page.locator(".answer-text");
+  const input = page.getByPlaceholder("Напишите вопрос о кампусе…");
+  async function ask(text, expected) {
+    const count = await answers.count();
+    await input.fill(text);
+    await input.press("Enter");
+    await expect(answers).toHaveCount(count + 1);
+    await expect(answers.last()).toContainText(expected);
+  }
+  await expect(answers).toContainText("МФЦ");
+  await ask("А сколько её ждать?", "один рабочий день");
+  await page.screenshot({path: "test-results/dialog.png"});
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ask("А можно заказать через интернет?", "личном кабинете");
+  await ask("Что с собой взять?", "удостоверяющий личность");
+  await page.screenshot({path: "test-results/dialog-phone.png"});
+  expect(await page.locator(".chat-scroll").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.locator(".chat-header .text-button").click();
+  await expect(answers).toHaveCount(0);
+  await ask("А сколько её ждать?", "Уточните");
+  await ask("Привет!", "Навигатор");
+  await ask("Какие пары сегодня?", "Дискретная математика");
+  await ask("Кто её ведёт?", "Зайцев");
+});

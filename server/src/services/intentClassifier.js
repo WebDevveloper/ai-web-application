@@ -37,6 +37,8 @@ const SEARCH_STOP_WORDS = new Set([
 ]);
 
 export function classifyIntent(question) {
+  if (/к первой|во сколько (?:я |мы )?освобож|рас+писан/i.test(question)) return "schedule";
+  if (/личн[а-яё]* кабинет|(?:^|\s)лк(?:\s|[!?,.]|$)/i.test(question) && !/куда обрат|поддержк/i.test(question)) return "knowledge";
   if (/срок/i.test(question) && /справк|оформлен|получени|заявлен/i.test(question)) return "knowledge";
   for (const [intent, pattern] of Object.entries(INTENT_PATTERNS)) {
     if (pattern.test(question)) {
@@ -99,8 +101,8 @@ export function resolveStudyDate(
     }
     return explicitDate;
   }
-  if (/послезавтра/i.test(question)) return addDays(today, 2);
-  return /завтра/i.test(question) ? addDays(today, 1) : today;
+  if (/послезавтр[ао]/i.test(question)) return addDays(today, 2);
+  return /завтр[ао]/i.test(question) ? addDays(today, 1) : today;
 }
 
 export function resolveStudyWeek(

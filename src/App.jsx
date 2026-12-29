@@ -385,9 +385,13 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
 
     try {
       const context = allowGeneration ? { groupCode, allowGeneration } : { groupCode };
+      const previous = activeChat.messages.at(-1);
+      if (previous?.dialog) context.dialog = previous.dialog;
       const response = await askAssistant([{ role: "user", content: text }], context);
       const assistantMessage = createMessage("assistant", response.answer, {
         answerType: response.answerType,
+        dialog: response.dialog,
+        more: response.more,
         answerMode: response.answerMode,
         sources: response.sources,
         actions: response.actions,
@@ -499,6 +503,8 @@ function CampusApp({ user, groupCode, onOpenAccount, onLogout }) {
               value={draft}
               onChange={setDraft}
               onSubmit={() => sendMessage()}
+              aiStatus={provider ? (allowGeneration ? "ИИ включён" : "Включить ИИ") : null}
+              onSettings={() => openPanel("settings")}
               isLoading={isAnswerLoading}
             />
           </section>

@@ -159,13 +159,12 @@ export function formatContactResponse(departments) {
 
 export function formatKnowledgeResponse(chunks) {
   const excerpts = chunks.slice(0, 3);
-  const lines = excerpts.map((chunk) => {
-    const heading = chunk.sectionPath || chunk.heading;
-    return `• ${heading}: ${chunk.content}`;
-  });
-
+  // Показываем лучшее совпадение сразу. Остальные можно раскрыть под ответом.
+  const [first, ...others] = excerpts;
   return {
-    answer: `По данным подключённых официальных материалов:\n${lines.join("\n")}`,
+    answer: first.content.trim(),
+    more: others.filter(item => item.content !== first.content)
+      .map(item => ({ title: item.heading, content: item.content.trim() })),
     answerType: "verified_data",
     sources: sourcesFromKnowledge(excerpts),
     actions: [],

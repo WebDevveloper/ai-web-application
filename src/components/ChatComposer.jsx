@@ -1,7 +1,7 @@
 import Icon from "./Icon";
 import { useEffect, useRef } from "react";
 
-export default function ChatComposer({ value, onChange, onSubmit, isLoading }) {
+export default function ChatComposer({ value, onChange, onSubmit, isLoading, aiStatus, onSettings }) {
   const textareaRef = useRef(null);
 
   useEffect(() => {
@@ -44,10 +44,10 @@ export default function ChatComposer({ value, onChange, onSubmit, isLoading }) {
           <Icon name="arrowRight" />
         </button>
       </div>
-      <p className="composer-note">
-        Ответы основаны на подключённых источниках. Важные решения лучше
-        подтвердить у ответственного подразделения.
-      </p>
+      <div className="composer-note">
+        {aiStatus && <button type="button" onClick={onSettings}>{aiStatus}</button>}
+        <span>Сверяйте важные детали с источниками.</span>
+      </div>
     </div>
   );
 }

@@ -224,7 +224,7 @@ test("действие ответа открывает неделю указан
 test("внешний пересказ включается явно и не получает предыдущий диалог", async () => {
   const user = userEvent.setup();
   getDashboard.mockResolvedValue({ generationProvider: "groq" });
-  askAssistant.mockResolvedValue({ answer: "Объяснение [1]", answerMode: "generated",
+  askAssistant.mockResolvedValue({ answer: "1. **Закажите** справку [1]\n2. Заберите в МФЦ [1]", answerMode: "generated", dialog: { topic: "certificate" },
     sources: [{ id: "doc", title: "Правила" }], actions: [] });
   render(<App />);
   await user.click(await screen.findByRole("button", { name: "Подключить ИИ" }));
@@ -233,10 +233,11 @@ test("внешний пересказ включается явно и не по
   await user.click(screen.getByText("Как получить справку о статусе студента?"));
   await screen.findByText("Ответ ИИ по источникам");
   expect(screen.getByText("[1] Правила")).toBeTruthy();
+  expect(screen.getByText("Закажите").closest("ol").children).toHaveLength(2);
   await user.type(screen.getByPlaceholderText("Напишите вопрос о кампусе…"), "Что взять?{Enter}");
   await waitFor(() => expect(askAssistant).toHaveBeenLastCalledWith(
     [{ role: "user", content: "Что взять?" }],
-    { groupCode: "261-321", allowGeneration: true },
+    { groupCode: "261-321", allowGeneration: true, dialog: { topic: "certificate" } },
   ));
 });
 

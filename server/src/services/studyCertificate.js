@@ -12,7 +12,8 @@ const studyCertificate = {
 export function asksAboutStudentStatus(question, topic) {
   if (/социал|налог|дисциплин|военкомат|вызов|стипенд|задолжен|медицин/i.test(question)) return false;
   return topic === "certificate" ||
-    (/справк/i.test(question) && /статус|по месту требования|с места уч[её]бы|что я учусь/i.test(question));
+    (/справк|бумаг|бумажк|подтвержд|подтверд|документ/i.test(question) &&
+      /статус|по месту требования|с места уч[её]бы|об обучении|что (?:я )?(?:действительно )?(?:учусь|студент|обучаюсь)|мо[её] обучени/i.test(question));
 }
 
 export function selectCertificate(matches) {
@@ -23,4 +24,22 @@ export function selectCertificate(matches) {
     /статус.*обучающегося/i.test(item.heading)
   );
   return current || studyCertificate;
+}
+
+// Короткие ответы относятся только к этой карточке, а не к новым редакциям МФЦ.
+export function certificateExcerpt(chunk, question) {
+  if (chunk !== studyCertificate) return null;
+  const details = [];
+  if (/сколько|срок|ждать|долго|когда|делают|готова|времен/i.test(question)) {
+    details.push("Справку подготовят за один рабочий день.");
+  }
+  if (/с собой|взять|принести|нужны документы|какие документы|паспорт/i.test(question)) {
+    details.push("В МФЦ возьмите документ, удостоверяющий личность.");
+  }
+  if (/онлайн|из дома|интернет|личн[а-яё]* кабинет|через лк/i.test(question)) {
+    details.push("Заказать можно в личном кабинете. За готовой справкой нужно прийти в МФЦ.");
+  } else if (/забра|забир|где получ/i.test(question)) {
+    details.push("Заберите справку в отделении МФЦ с документом, удостоверяющим личность.");
+  }
+  return details.join(" ") || null;
 }

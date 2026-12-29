@@ -32,6 +32,7 @@ export function createChatRouter({ assistantService, config }) {
     try {
       const answer = await assistantService.answer({
         messages,
+        dialog: request.body?.context?.dialog,
         groupCode,
         allowGeneration: request.body?.context?.allowGeneration === true,
       });

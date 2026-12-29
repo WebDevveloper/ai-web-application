@@ -1,3 +1,4 @@
+import AnswerText from "./AnswerText";
 import Icon from "./Icon";
 import { useState } from "react";
 import { sendFeedback } from "../api/campusApi";
@@ -82,7 +83,18 @@ export default function ChatMessage({ message, onAction }) {
               {message.answerMode === "fallback" && "Не удалось получить объяснение ИИ. Показываю источник."}
             </small>
           )}
-          <p className="answer-text">{message.content}</p>
+          <AnswerText text={message.content} />
+          {message.more?.length > 0 && (
+            <details className="more-excerpts">
+              <summary>Другие совпадения ({message.more.length})</summary>
+              {message.more.map(({ title, content }, index) => (
+                <section key={index}>
+                  <strong>{title}</strong>
+                  <AnswerText text={content} />
+                </section>
+              ))}
+            </details>
+          )}
 
           {message.sources?.length > 0 && (
             <div className="source-list">
