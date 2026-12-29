@@ -92,3 +92,12 @@ test("модель распознаёт нестандартное уточне�
   assert.match(calls[1].messages[0].content, /удостоверяющий/);
   assert.doesNotMatch(JSON.stringify(calls), /работодателя/);
 });
+
+test("даже с верной ссылкой нельзя переносить проверку документа с получения на заказ", async () => {
+  const ask = chat({searchKnowledge: async () => []},
+    async () => "При оформлении предъявите документ, удостоверяющий личность [1].");
+  const answer = await ask("Как получить справку о статусе студента?");
+  assert.equal(answer.answerMode, "fallback");
+  assert.match(answer.answer, /При получении справки/);
+  assert.doesNotMatch(answer.answer, /При оформлении/);
+});

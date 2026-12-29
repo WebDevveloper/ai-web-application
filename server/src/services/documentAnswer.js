@@ -1,6 +1,6 @@
 import { buildCampusPrompt, hasValidCitations } from "../prompts/campusPrompt.js";
 import { formatKnowledgeResponse } from "./responseFormatters.js";
-import { asksAboutStudentStatus, certificateExcerpt, selectCertificate } from "./studyCertificate.js";
+import { asksAboutStudentStatus, certificateExcerpt, confusesCertificateSteps, selectCertificate } from "./studyCertificate.js";
 
 const topics = {
   dormitory: "общежитие заселение",
@@ -105,6 +105,8 @@ export async function answerFromDocuments({
   });
   const answer = await generate(aiClient, systemPrompt, userPrompt);
   if (answer?.trim() === "NO_ANSWER") return notFound(documentReply ? dialog : null);
-  if (!hasValidCitations(answer, extract.sources.length)) return { ...extract, answerMode: "fallback" };
+  if (!hasValidCitations(answer, extract.sources.length) || confusesCertificateSteps(chunks[0], answer)) {
+    return { ...extract, answerMode: "fallback" };
+  }
   return { answer, dialog, sources: extract.sources, actions: [], answerMode: "generated", answerType: "knowledge" };
 }

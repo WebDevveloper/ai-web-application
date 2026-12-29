@@ -6,7 +6,7 @@ const studyCertificate = {
   sourceUrl: "https://mospolytech.ru/obuchauschimsya/uslugi-mnogofunkcionalnogo-centra/",
   sourceUpdatedAt: "2026-12-27",
   heading: "Справка о статусе обучающегося по месту требования",
-  content: "Закажите справку через личный кабинет или обратитесь в любое отделение МФЦ. Срок для обоих вариантов — один рабочий день. Заберите справку в отделении МФЦ. Для получения нужен документ, удостоверяющий личность.",
+  content: "Закажите справку через личный кабинет или обратитесь в любое отделение МФЦ. Срок для обоих вариантов — один рабочий день. При получении справки в отделении МФЦ предъявите документ, удостоверяющий личность.",
 };
 
 export function asksAboutStudentStatus(question, topic) {
@@ -42,4 +42,13 @@ export function certificateExcerpt(chunk, question) {
     details.push("Заберите справку в отделении МФЦ с документом, удостоверяющим личность.");
   }
   return details.join(" ") || null;
+}
+
+// Проверка номера ссылки не ловит подмену этапа выдачи этапом заказа.
+export function confusesCertificateSteps(chunk, answer) {
+  if (chunk !== studyCertificate) return false;
+  return answer.split(/[.!?;\n]/).some(line =>
+    /при (?:оформлении|заказе|подаче)|для (?:оформления|заказа|подачи)/i.test(line) &&
+    /паспорт|удостоверяющ|документ/i.test(line)
+  );
 }
