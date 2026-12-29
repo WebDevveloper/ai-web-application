@@ -115,11 +115,14 @@ export default function App() {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    apiRequest("/auth/me")
+    apiRequest("/auth/me", { cache: "no-store" })
       .then((data) => {
         if (!cancelled) setUser(data.user);
       })
-      .catch(() => {})
+      .catch(error => {
+        if (cancelled || error.status === 401) return;
+        setSessionNotice("Не удалось проверить вход. Открыт гостевой режим. Обновите страницу для повторной проверки.");
+      })
       .finally(() => {
         if (!cancelled) setIsSessionLoading(false);
       });

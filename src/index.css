@@ -517,7 +517,7 @@ button:disabled {
 }
 .ask-box label {
   display: block;
-  margin: 0 0 9px 4px;
+  margin: 0 0 0 4px;
   color: #9eacd1;
   font-size: 9px;
   font-weight: 700;
@@ -760,8 +760,9 @@ button:disabled {
   flex: 1;
   padding: 9px;
   border-radius: 10px;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
 }
 .primary-small {
   border: 0;
@@ -1680,6 +1681,13 @@ textarea:focus-visible {
   font-size: 16px;
 }
 
+.account-form .remember-session {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.remember-session input { width: 18px; height: 18px; accent-color: var(--ink); }
 .account-form small,
 .form-note {
   font-size: 11px;
@@ -2208,7 +2216,12 @@ button, .campus-resources a {
   justify-content: space-between;
   gap: 12px;
 }
+.question-label { margin-bottom: 12px; flex-wrap: wrap; gap: 6px; }
 .question-label button {
+  flex: none;
+  white-space: nowrap;
+  min-height: 34px;
+  font-weight: 600;
   border: none;
   display: inline-flex;
   align-items: center;
@@ -2232,7 +2245,26 @@ button, .campus-resources a {
 }
 .settings input { width: 19px; height: 19px; accent-color: var(--ink); flex: none; }
 .settings p { color: #55605c; font-size: 14px; line-height: 1.5; margin: 8px 0 20px; }
-.settings-actions { flex-wrap: wrap; }
+.settings-actions { flex-wrap: wrap; gap: 16px; }
+.settings-actions .text-button { font-size: 14px; }
+.settings-actions .primary-small { flex: 0 1 152px; }
+.help-links { display: grid; gap: 10px; margin: 16px 0 26px; }
+.help-links a {
+  display: grid;
+  padding: 14px;
+  gap: 4px;
+  border-radius: 12px;
+  background: #edf2eb;
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 15px;
+}
+.help-links a:hover strong { text-decoration: underline; }
+.help-links span { font-size: 13px; color: #485750; }
+@media (max-width: 430px) {
+  .settings-actions { flex-direction: column-reverse; gap: 10px; }
+  .settings-actions .primary-small { flex: auto; width: 100%; }
+}
 .calendar-day[data-selected="true"] { box-shadow: inset 0 3px #3156b8; }
 .lesson-hint { padding: 12px; background: var(--mint-soft); border-radius: 10px; }
 [data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after {

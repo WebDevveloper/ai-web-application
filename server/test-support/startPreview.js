@@ -70,6 +70,8 @@ const app = createApp({
   authService,
   assistantService,
   config: {
+    // Все браузерные сценарии выполняются с одного локального адреса.
+    requestsPerMinute: 240,
     clientOrigins: ["http://127.0.0.1:32201"],
     defaultGroupCode: "261-321",
     auth: { cookieSecure: false },

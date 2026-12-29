@@ -43,7 +43,7 @@ export function createApp({
     "/api",
     rateLimit({
       windowMs: 60_000,
-      limit: 60,
+      limit: config.requestsPerMinute ?? 60,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       message: {
@@ -82,6 +82,11 @@ export function createApp({
 
   app.use("/api", (_request, response, next) => {
     response.set("Cache-Control", "no-store");
+    next();
+  });
+  // За одним URL могут стоять расписания разных студентов.
+  app.use("/api", (_request, response, next) => {
+    response.set("Cache-Control", "private, no-store");
     next();
   });
   app.use("/api", createSessionMiddleware({ authService, config }));

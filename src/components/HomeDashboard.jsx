@@ -215,7 +215,7 @@ export default function HomeDashboard({
             </button>
             <button
               type="button"
-              onClick={() => onAsk("Куда написать, если не работает LMS?")}
+              onClick={() => onOpenDrawer("help")}
             >
               <i>
                 <Icon name="chat" />

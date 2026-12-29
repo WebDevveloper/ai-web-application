@@ -123,6 +123,7 @@ test("аккаунт, сессия и группа работают через H
       assert.equal(response.status, 201);
       const header = response.headers.get("set-cookie");
       assert.match(header, /HttpOnly/);
+      assert.match(header, /Max-Age=28800/);
       assert.match(header, /SameSite=Lax/);
       assert.match(header, /Path=\/api/);
       cookie = header.split(";")[0];
@@ -143,10 +144,14 @@ test("аккаунт, сессия и группа работают через H
         body: {
           ...registration,
           email: "second@example.com",
+          remember: true,
           groupCode: "26А-111",
         },
       });
       assert.equal(second.status, 201);
+      assert.match(second.headers.get("set-cookie"), /Max-Age=1209600/);
+      const remembered = jwt.decode(second.headers.get("set-cookie").split(";")[0].split("=")[1]);
+      assert.equal(remembered.exp - remembered.iat, 14 * 24 * 3600);
       const hashes = (
         await postgres.query("SELECT password_hash FROM users")
       ).rows.map((row) => row.password_hash);

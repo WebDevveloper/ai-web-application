@@ -41,7 +41,7 @@ async function suggestSearch(client, question, heading) {
 }
 
 export async function answerFromDocuments({
-  question, topic, certificate, previous, documentReply, campusRepository, aiClient,
+  question, topic, certificate, previous, guide, documentReply, campusRepository, aiClient,
 }) {
   const canSend = aiClient && !/@|(?:\d[\s()+-]*){7,}|[0-9а-яa-z]{3}-\d{3,4}/iu.test(question);
   // Если не распознали тему, даём модели отличить уточнение от нового запроса.
@@ -49,7 +49,7 @@ export async function answerFromDocuments({
   let previousChunks;
   let triedSearch = false;
   let query = question;
-  if (canSend && !topic && !certificate && !documentReply &&
+  if (canSend && !guide && !topic && !certificate && !documentReply &&
       ["document", "certificate"].includes(previous?.topic)) {
     previousChunks = previous.topic === "certificate"
       ? [selectCertificate(await campusRepository.searchKnowledge("справка о статусе обучающегося"))]
@@ -69,7 +69,16 @@ export async function answerFromDocuments({
   const related = documentReply && previous?.topic === "document" && !certificate;
   const search = topics[topic] ? `${question} ${topics[topic]}` : query;
   let chunks;
-  if (documentReply && previousChunks) {
+  if (guide) {
+    // Для LMS сохраняем контакты из локального справочника при наличии.
+    if (guide.sourceId === "lms") {
+      const matches = await campusRepository.searchKnowledge("Поддержка LMS");
+      const support = matches.find(item => /lms|лмс/i.test(item.heading) && /@/.test(item.content));
+      chunks = [support || guide];
+    } else {
+      chunks = [guide];
+    }
+  } else if (documentReply && previousChunks) {
     chunks = previousChunks;
   } else if (related) {
     chunks = await campusRepository.getVerifiedChunks(previous.ids);
@@ -91,11 +100,15 @@ export async function answerFromDocuments({
   }
 
   if (!chunks.length) return notFound(null);
-  const dialog = certificate ? { topic: "certificate" }
+  const dialog = guide ? { topic: "guide", key: guide.sourceId }
+    : certificate ? { topic: "certificate" }
     : { topic: "document", ids: chunks.map(chunk => chunk.id).filter(Boolean) };
   const extract = formatKnowledgeResponse(chunks);
   extract.dialog = dialog;
-  if (certificate && documentReply) {
+  if (guide?.sourceId === "leave" && documentReply && /ждать|сколько|срок|долго/i.test(question)) {
+    extract.answer = "Для подачи через личный кабинет и через МФЦ указан одинаковый срок: от 7 до 12 рабочих дней.";
+  }
+  if (certificate && documentReply && !guide) {
     extract.answer = certificateExcerpt(chunks[0], question) || extract.answer;
   }
   if (!canSend) return { ...extract, answerMode: "extract" };

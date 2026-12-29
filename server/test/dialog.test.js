@@ -101,3 +101,29 @@ test("даже с верной ссылкой нельзя переносить 
   assert.match(answer.answer, /При получении справки/);
   assert.doesNotMatch(answer.answer, /При оформлении/);
 });
+
+test("разговорные вопросы и сокращения работают без внешнего ключа", async () => {
+  const ask = chat({searchKnowledge: async () => []});
+  assert.equal((await ask("Привет!", false)).answerType, "greeting");
+  assert.equal((await ask("Как дела?", false)).answerType, "smallTalk");
+  for (const [question, expected] of [
+    ["Когда придёт стипуха?", /25-м/],
+    ["Как заселиться в общагу?", /договор найма/],
+    ["Забыл пароль от ЛК, куда писать?", /техподдержку/],
+    ["Не могу зайти в лмс, куда писать?", /lms@mospolytech/],
+    ["Как уйти в академ?", /заявление на академический отпуск/],
+    ["Сколько её ждать?", /от 7 до 12/],
+    ["Как выйти из академа?", /выход из академического отпуска/],
+  ]) {
+    assert.match((await ask(question, false)).answer, expected, question);
+  }
+});
+
+test("ссылка без текста не заменяет инструкцию МФЦ", async () => {
+  const ask = chat({searchKnowledge: async () => []}, async () => "[1]");
+  const response = await ask("Как уйти в академ?");
+  assert.equal(response.answerMode, "fallback");
+  assert.match(response.answer, /от 7 до 12/);
+  assert.equal(response.sources.length, 1);
+  assert.match(response.sources[0].url, /mnogofunkcionalnogo/);
+});

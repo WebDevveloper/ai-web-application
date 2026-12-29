@@ -21,7 +21,9 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith("/auth/login"))
       window.dispatchEvent(new Event("campus-session-expired"));
-    throw new Error(data?.error || "Сервис кампуса временно недоступен.");
+    throw Object.assign(new Error(data?.error || "Сервис кампуса временно недоступен."), {
+      status: response.status,
+    });
   }
   if (!data || typeof data !== "object")
     throw new Error("Сервис кампуса вернул некорректный ответ.");

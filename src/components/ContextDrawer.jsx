@@ -1,11 +1,16 @@
 import CampusResources from "./CampusResources";
 import DirectorySearch from "./DirectorySearch";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Modal from "./Modal";
 import Icon from "./Icon";
 import CampusMap from "./CampusMap";
 
 function CampusPanel({ locations, lesson }) {
+  const mapSection = useRef(null);
+  function showLocation(location) {
+    setSelectedLocation(location);
+    requestAnimationFrame(() => mapSection.current?.scrollIntoView({ block: "start" }));
+  }
   const [selectedLocation, setSelectedLocation] = useState(
     lesson ? null : locations[0] || null,
   );
@@ -16,14 +21,14 @@ function CampusPanel({ locations, lesson }) {
         initialQuery={lesson?.room || lesson?.building || ""}
         key="rooms"
         kind="rooms"
-        onSelectLocation={setSelectedLocation}
+        onSelectLocation={showLocation}
       />
       <div className="building-list" aria-label="Выберите корпус">
         {locations.map((location) => (
           <button
             key={location.id}
             aria-pressed={selectedLocation?.id === location.id}
-            onClick={() => setSelectedLocation(location)}
+            onClick={() => showLocation(location)}
           >
             <Icon name="pin" />
             <span>
@@ -35,7 +40,7 @@ function CampusPanel({ locations, lesson }) {
         ))}
       </div>
       {selectedLocation && (
-        <section className="selected-building">
+        <section ref={mapSection} className="selected-building">
           <h3>{selectedLocation.name || selectedLocation.building}</h3>
           <p>{selectedLocation.address}</p>
           <p>{selectedLocation.directions || selectedLocation.transport}</p>
@@ -128,7 +133,7 @@ export default function ContextDrawer({
         <>
           <div className="drawer-label">НАВИГАЦИЯ ПО КАМПУСУ</div>
           <h2>Корпуса и аудитории</h2>
-          <p>Адреса и ориентиры берутся из кампусного справочника.</p>
+          <p>Введите номер с буквами или без них. Пробелы и дефисы необязательны.</p>
           <CampusPanel locations={locations} lesson={lesson} />
           <CampusResources />
         </>
@@ -139,8 +144,7 @@ export default function ContextDrawer({
           <div className="drawer-label">СПРАВОЧНИК</div>
           <h2>Преподаватели</h2>
           <p>
-            Контакты и дисциплины из загруженных данных. Отсутствующий email не
-            подбирается автоматически.
+            Можно ввести часть фамилии. Буквы «е» и «ё» равнозначны.
           </p>
           <DirectorySearch key="teachers" kind="teachers" />
         </>
@@ -149,11 +153,23 @@ export default function ContextDrawer({
       {name === "help" && (
         <>
           <div className="drawer-label">ПОМОЩЬ И ОБРАЩЕНИЯ</div>
-          <h2>Найти ответственного</h2>
-          <p>
-            Выберите тему — откроется диалог с вопросом. Навигатор найдёт
-            порядок действий или контакты в подключённых источниках.
-          </p>
+          <h2>Куда обратиться</h2>
+          <p>Официальные сервисы Политеха</p>
+          <nav className="help-links" aria-label="Контакты университета">
+            <a href="https://help.mospolytech.ru/ticket" target="_blank" rel="noreferrer">
+              <strong>Подать заявку в техподдержку ↗</strong>
+              <span>Не получается войти в личный кабинет</span>
+            </a>
+            <a href="mailto:lms@mospolytech.ru">
+              <strong>lms@mospolytech.ru</strong>
+              <span>Проблемы с LMS и дистанционным обучением</span>
+            </a>
+            <a href="https://mospolytech.ru/obuchauschimsya/uslugi-mnogofunkcionalnogo-centra/" target="_blank" rel="noreferrer">
+              <strong>Каталог услуг МФЦ ↗</strong>
+              <span>Заявления, документы и сроки оформления</span>
+            </a>
+          </nav>
+          <h3>Спросить у Навигатора</h3>
           <div className="drawer-list">
             {[
               [

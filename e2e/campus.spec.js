@@ -15,10 +15,15 @@ test("профиль, календарь и помощь работают на d
   await page
     .getByLabel("Пароль", { exact: true })
     .fill("separate-test-password");
+  await page.getByLabel("Запомнить меня на 14 дней").check();
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
   await expect(
     page.getByRole("button", { name: "Выйти", exact: true }),
   ).toBeVisible();
+  const reopened = await page.context().newPage();
+  await reopened.goto("/");
+  await expect(reopened.getByRole("button", {name: "Выйти", exact: true})).toBeVisible();
+  await reopened.close();
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Выйти", exact: true }),
@@ -102,4 +107,30 @@ test("тема справки сохраняется после уточнени
   await ask("Привет!", "Навигатор");
   await ask("Какие пары сегодня?", "Дискретная математика");
   await ask("Кто её ведёт?", "Зайцев");
+});
+
+test("вид кнопок, подсказки, контакты и академический отпуск", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Настройки" }).click();
+  const done = page.getByRole("button", { name: "Готово" });
+  await expect(done).toHaveCSS("font-size", "15px");
+  await page.screenshot({path: "test-results/settings.png", animations: "disabled"});
+  await done.click();
+  await page.getByRole("button", { name: "Преподаватели", exact: true }).click();
+  await page.getByLabel("Фамилия преподавателя").fill("Зайцв");
+  const find = page.getByRole("button", { name: "Найти", exact: true });
+  await expect(find).toHaveCSS("font-size", "15px");
+  await find.click();
+  await expect(page.getByText("Зайцев Алексей")).toBeVisible();
+  await expect(page.getByText(/Точного совпадения нет/)).toBeVisible();
+  await page.getByRole("button", { name: "Закрыть", exact: true }).click();
+  await page.getByRole("button", { name: "К кому обратиться", exact: false }).click();
+  await expect(page.getByRole("link", {name: /Подать заявку/})).toHaveAttribute("href", /help\.mospolytech\.ru/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({path: "test-results/help.png", animations: "disabled"});
+  await page.getByRole("button", { name: "Закрыть", exact: true }).click();
+  await page.locator("#home-question").fill("Как уйти в академ?");
+  await page.locator("#home-question").press("Enter");
+  await expect(page.locator(".answer-text")).toContainText("от 7 до 12");
+  await expect(page.locator(".answer-text ol li")).toHaveCount(3);
 });

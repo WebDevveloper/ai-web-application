@@ -1,8 +1,15 @@
+import { getGuide } from "./studentGuides.js";
 import { isIsoDate } from "../utils/dateTime.js";
 import { buildingSearchTerms } from "./searchVocabulary.js";
 
 export function smallTalk(question) {
   const text = question.toLowerCase().replace(/[.,!?…]+/g, "").trim();
+  if (/^(?:(?:привет|ну|а|и|слушай)\s+)*(?:как (?:у тебя )?(?:дела|делишки|настроение|жизнь)|как (?:ты|сам)|как поживаешь|что нового)$/i.test(text)) {
+    return { answer: "Всё хорошо, спасибо! А у тебя как? Если есть вопрос по учёбе, задавай.", answerType: "smallTalk", sources: [], actions: [] };
+  }
+  if (/^(хорошо|отлично|нормально|норм|вс[её] хорошо|тоже хорошо|супер)( спасибо)?$/i.test(text)) {
+    return { answer: "Рад слышать! Что хочешь узнать про Политех?", answerType: "smallTalk", sources: [], actions: [] };
+  }
   if (/^(спасибо( большое)?|благодарю|спс)$/.test(text)) {
     return { answer: "Пожалуйста!", answerType: "thanks", sources: [], actions: [] };
   }
@@ -18,6 +25,7 @@ export function smallTalk(question) {
 
 // Храним только подсказки для нового поиска. Факты и ссылки заново читаем на сервере.
 export function readDialog(value) {
+  if (value?.topic === "guide" && getGuide(value.key)) return { topic: "guide", key: value.key };
   if (value?.topic === "schedule" && isIsoDate(value.date)) {
     const focus = ["first", "last", "next"].includes(value.focus) ? value.focus : null;
     return { topic: "schedule", date: value.date, focus };

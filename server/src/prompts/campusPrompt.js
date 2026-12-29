@@ -22,6 +22,9 @@ export function buildCampusPrompt({ question, chunks, sources, followUp }) {
 
 export function hasValidCitations(text, count) {
   if (!text || /https?:|www\.|<think>|NO_ANSWER/i.test(text)) return false;
+  // Одна ссылка («[1]») не является ответом.
+  const body = text.replace(/\[[^\]]*\]/g, "");
+  if (!/[а-яёa-z]{2,}/iu.test(body)) return false;
   const citations = text.match(/\[[^\]]*\]/g) || [];
   return citations.length > 0 && citations.every((ref) =>
     /^\[[1-9]\d*\]$/.test(ref) && Number(ref.slice(1, -1)) <= count

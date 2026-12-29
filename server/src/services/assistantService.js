@@ -1,3 +1,4 @@
+import { getGuide, matchGuide } from "./studentGuides.js";
 import { addDays, formatStudyDate, formatTime } from "../utils/dateTime.js";
 import { predictTopic } from "./questionModel.js";
 import { readDialog, smallTalk, isDocumentFollowUp, scheduleFollowUp, lessonFocus } from "./dialog.js";
@@ -35,7 +36,7 @@ export function createAssistantService({
       const currentTime = now();
       const previous = readDialog(dialog);
       const greeting = smallTalk(question);
-      if (greeting) return { ...greeting, dialog: greeting.answerType === "thanks" ? previous : null };
+      if (greeting) return { ...greeting, dialog: greeting.answerType === "greeting" ? null : previous };
 
       const topic = predictTopic(question);
       let intent = classifyIntent(question);
@@ -43,7 +44,13 @@ export function createAssistantService({
         intent = topic;
       }
       const scheduleReply = previous?.topic === "schedule" && scheduleFollowUp(question);
-      const documentReply = ["certificate", "document"].includes(previous?.topic)
+      const requestedGuide = matchGuide(question);
+      const guideReply = previous?.topic === "guide" && !requestedGuide &&
+        !/справк|вебинар|преподавател|аудитори|корпус/i.test(question) &&
+        !["schedule", "teacher", "resources"].includes(intent) &&
+        (isDocumentFollowUp(question) || /^(а )?(сколько ждать|какие документы нужны|куда подать|а лично|через лк|онлайн|какой срок|где смотреть результат)[?!. ]*$/i.test(question));
+      const guide = getGuide(requestedGuide || (guideReply && previous.key));
+      const documentReply = !guide && ["certificate", "document"].includes(previous?.topic)
         && !["dormitory", "scholarship", "account"].includes(topic)
         && isDocumentFollowUp(question) && !buildingSearchTerms(question).length
         && !["resources", "teacher", "schedule"].includes(intent);
@@ -52,7 +59,7 @@ export function createAssistantService({
         || (previous?.topic === "certificateChoice" && /о статусе|по месту требования|что я учусь/i.test(question));
       const buildingReply = previous?.topic === "building" && /метро|как туда|как доехать|транспорт|какой адрес/i.test(question)
         && !buildingSearchTerms(question).length;
-      if (certificate || documentReply) intent = "knowledge";
+      if (certificate || documentReply || guide) intent = "knowledge";
       if (scheduleReply) intent = "schedule";
       if (buildingReply) intent = "location";
 
@@ -190,7 +197,7 @@ export function createAssistantService({
         };
       }
       return answerFromDocuments({
-        question, topic, certificate, previous, documentReply, campusRepository,
+        question, topic, certificate, previous, guide, documentReply: documentReply || guideReply, campusRepository,
         aiClient: canGenerate && allowGeneration && intent === "knowledge" ? aiClient : null,
       });
     },

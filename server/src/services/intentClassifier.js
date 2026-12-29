@@ -1,3 +1,4 @@
+import { extractRoom } from "./directorySearch.js";
 import { buildingSearchTerms } from "./searchVocabulary.js";
 import { addDays, getIsoDate, isIsoDate } from "../utils/dateTime.js";
 
@@ -37,6 +38,7 @@ const SEARCH_STOP_WORDS = new Set([
 ]);
 
 export function classifyIntent(question) {
+  if (extractRoom(question) && !/пар[а-яё]* |занят|расписан/i.test(question)) return "location";
   if (/к первой|во сколько (?:я |мы )?освобож|рас+писан/i.test(question)) return "schedule";
   if (/личн[а-яё]* кабинет|(?:^|\s)лк(?:\s|[!?,.]|$)/i.test(question) && !/куда обрат|поддержк/i.test(question)) return "knowledge";
   if (/срок/i.test(question) && /справк|оформлен|получени|заявлен/i.test(question)) return "knowledge";
@@ -52,6 +54,8 @@ export function classifyIntent(question) {
 
 export function extractSearchTerms(question) {
   const aliases = buildingSearchTerms(question);
+  const code = extractRoom(question);
+  if (code) return [...aliases, code];
   if (aliases.length) {
     const room = question.match(/(?:аудитори[а-яё]*|каб(?:инет)?[а-яё]*\.?)\s*([a-zа-яё-]*\d[a-zа-яё0-9-]*)/iu)?.[1];
     return room ? [...aliases, room.toLocaleLowerCase("ru-RU")] : aliases;

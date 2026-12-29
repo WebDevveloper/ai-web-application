@@ -42,10 +42,20 @@ export default function AccountDialog({
         return;
       }
       const path = mode === "profile" ? "/auth/profile" : `/auth/${mode}`;
+      if (mode !== "profile") fields.remember = fields.remember === "on";
       const data = await apiRequest(path, {
         method: mode === "profile" ? "PATCH" : "POST",
         body: JSON.stringify({ ...fields, groupCode: selectedGroup }),
       });
+      // Успешный POST ещё не гарантирует, что браузер принял cookie.
+      if (mode !== "profile") {
+        const session = await apiRequest("/auth/me", { cache: "no-store" });
+        if (session.user?.id !== data.user.id) {
+          setError("Сессия не сохранилась. Проверьте разрешение на cookie для этого сайта и войдите снова.");
+          if (mode === "register") setMode("login");
+          return;
+        }
+      }
       onAccountChange(data.user);
       onClose();
     } catch (requestError) {
@@ -127,6 +137,10 @@ export default function AccountDialog({
               От 12 символов, до 72 байт UTF-8. Кириллица занимает больше одного
               байта.
             </small>
+            <label className="remember-session">
+              <input type="checkbox" name="remember" />
+              Запомнить меня на 14 дней
+            </label>
           </>
         )}
         {needsGroup && (

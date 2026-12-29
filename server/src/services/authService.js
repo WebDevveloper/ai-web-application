@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-const SESSION_SECONDS = 8 * 60 * 60;
+const HOUR = 60 * 60;
 const JWT_OPTIONS = {
   algorithm: "HS256",
   issuer: "campus-api",
@@ -45,20 +45,21 @@ export function createAuthService({
     typeof secret === "string" && Buffer.byteLength(secret) >= 32;
   // Одинаковая дорогая проверка для неверного пароля и неизвестного email.
   let dummyHash;
-  async function startSession(user) {
+  async function startSession(user, remember) {
+    const duration = remember === true ? 14 * 24 * HOUR : 8 * HOUR;
     const sessionId = randomUUID();
     await userRepository.createSession(
       sessionId,
       user.id,
-      new Date(Date.now() + SESSION_SECONDS * 1000),
+      new Date(Date.now() + duration * 1000),
     );
     const token = jwt.sign({}, secret, {
       ...JWT_OPTIONS,
       subject: user.id,
       jwtid: sessionId,
-      expiresIn: SESSION_SECONDS,
+      expiresIn: duration,
     });
-    return { user, token, maxAge: SESSION_SECONDS * 1000 };
+    return { user, token, maxAge: duration * 1000 };
   }
   async function requireGroup(groupCode) {
     if (!(await campusRepository.ensureStudyGroup(groupCode))) {
@@ -89,7 +90,7 @@ export function createAuthService({
         throw error;
       }
       if (!user) throw authError("Не удалось сохранить выбранную группу.");
-      return startSession(user);
+      return startSession(user, body.remember);
     },
     async login(body) {
       const { email, password } = normalizeCredentials(body);
@@ -102,7 +103,7 @@ export function createAuthService({
       if (!credentials || !matches)
         throw authError("Неверный email или пароль.", 401);
       const { passwordHash: _passwordHash, ...user } = credentials;
-      return startSession(user);
+      return startSession(user, body.remember);
     },
     async authenticate(token) {
       let claims;

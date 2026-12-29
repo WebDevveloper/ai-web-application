@@ -1,3 +1,5 @@
+import { isCloseSurname, roomQuery } from "../services/directorySearch.js";
+import { normalizeSearchText } from "../services/searchVocabulary.js";
 import { isIsoDate } from "../utils/dateTime.js";
 
 function searchPattern(text) {
@@ -74,34 +76,69 @@ export function createNavigatorRepository(database) {
   }
 
   async function findTeachers(query) {
-    const text = validateSearchText(query);
+    const text = normalizeSearchText(validateSearchText(query));
     const source = await getSource();
     const result = await database.query(
       `SELECT teacher_id AS id, full_name AS "fullName", department, position, email, subjects
        FROM navigator.v_teacher_details
-       WHERE full_name ILIKE $1 ESCAPE '\\'
-       ORDER BY full_name, teacher_id LIMIT 5`,
-      [searchPattern(text)],
+       WHERE replace(lower(full_name), 'ё', 'е') LIKE $1 ESCAPE '\\'
+       ORDER BY replace(lower(split_part(full_name, ' ', 1)), 'ё', 'е') = $2 DESC,
+                full_name, teacher_id LIMIT 5`,
+      [searchPattern(text), text],
     );
-    return result.rows.map((teacher) => ({ ...teacher, source }));
+    if (result.rows.length || !/^[а-я-]{4,40}$/u.test(text)) {
+      return result.rows.map(teacher => ({ ...teacher, source }));
+    }
+
+    // При одной ошибке хотя бы половина фамилии остаётся без изменений.
+    // Берём только идентификаторы и фамилии; детали загрузим для пяти совпадений.
+    const half = Math.floor((text.length - 1) / 2);
+    const candidates = await database.query(
+      `WITH names AS (
+         SELECT teacher_id, replace(lower(split_part(full_name, ' ', 1)), 'ё', 'е') AS surname
+         FROM navigator.dim_teachers
+       )
+       SELECT teacher_id, surname FROM names
+       WHERE abs(length(surname) - length($1)) <= 1
+         AND (surname LIKE $2 OR surname LIKE $3)
+       ORDER BY surname, teacher_id`,
+      [text, text.slice(0, half) + "%", "%" + text.slice(-half)],
+    );
+    const ids = candidates.rows.filter(row => isCloseSurname(row.surname, text))
+      .slice(0, 5).map(row => row.teacher_id);
+    if (!ids.length) return [];
+    const similar = await database.query(
+      `SELECT teacher_id AS id, full_name AS "fullName", department, position, email, subjects
+       FROM navigator.v_teacher_details WHERE teacher_id = ANY($1::int[])
+       ORDER BY full_name, teacher_id`, [ids],
+    );
+    return similar.rows.map(teacher => ({ ...teacher, source, approximate: true }));
   }
 
   async function findRooms(query) {
     const text = validateSearchText(query);
+    const key = roomQuery(text);
+    if (!key) return [];
     const source = await getSource();
     const result = await database.query(
-      `SELECT room_id AS id, room_number AS room, building_name AS building,
-              building_code AS "buildingCode", address, transport
-       FROM navigator.v_rooms_navigation
-       WHERE room_number ILIKE $1 ESCAPE '\\'
-          OR building_code ILIKE $1 ESCAPE '\\'
-          OR building_name ILIKE $1 ESCAPE '\\'
-       ORDER BY CASE WHEN LOWER(room_number) = LOWER($2) THEN 0 ELSE 1 END,
-                building_code, room_number, room_id
-       LIMIT 5`,
-      [searchPattern(text), text],
+      `WITH rooms AS (
+         SELECT room_id AS id, room_number AS room, building_name AS building,
+                building_code AS "buildingCode", address, transport,
+                translate(regexp_replace(lower(room_number), '[[:space:].‐‑–—-]', '', 'g'),
+                  'abcehkmoptxyё', 'авсенкмортхуе') AS code,
+                replace(lower(building_code), 'ё', 'е') AS prefix
+         FROM navigator.v_rooms_navigation
+       )
+       SELECT id, room, building, "buildingCode", address, transport FROM rooms
+       WHERE code LIKE $1 ESCAPE '\\' OR prefix || code = $2
+          OR prefix LIKE $1 ESCAPE '\\'
+          OR replace(lower(building), 'ё', 'е') LIKE $3 ESCAPE '\\'
+       ORDER BY CASE WHEN code = $2 OR prefix || code = $2 THEN 0
+                     WHEN code LIKE $1 ESCAPE '\\' THEN 1 ELSE 2 END,
+                "buildingCode", room, id LIMIT 5`,
+      [searchPattern(key), key, searchPattern(normalizeSearchText(text))],
     );
-    return result.rows.map((room) => ({ ...room, source }));
+    return result.rows.map(room => ({ ...room, source }));
   }
 
   async function findLocations(terms = [], limit = 6) {

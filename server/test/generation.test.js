@@ -40,7 +40,7 @@ test("внешний клиент получает только вопрос и 
       useAi: true,
     });
     const count = calls.length;
-    const question = "Как оформить академический отпуск?";
+    const question = "Как оформить индивидуальный учебный план?";
     assert.equal((await ask(service, question)).answerMode, "extract");
     assert.equal((await ask(service, "Мой адрес a@example.com", true)).answerMode, "extract");
     assert.equal(calls.length, count);
@@ -62,7 +62,7 @@ test("неверная ссылка, пустой ответ и 429 возвра
   const fetch = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ error: { message: "rate limited" } }, { status: 429 }));
   const limited = createGenerationClient({ assistantMode: "groq", groq: { apiKey: "test", model: "test" } });
-  for (const reply of ["Без источника", "Ответ [3]", "https://example.net [1]", "", null]) {
+  for (const reply of ["[1]", "[1] [2].", "Без источника", "Ответ [3]", "https://example.net [1]", "", null]) {
     const service = createAssistantService({
       campusRepository: { searchKnowledge: async () => documents },
       aiClient: reply === null ? limited : { isConfigured: () => true, complete: async () => reply },

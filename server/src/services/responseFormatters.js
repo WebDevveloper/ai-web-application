@@ -67,7 +67,7 @@ export function formatTeacherResponse(teachers) {
   });
   return {
     answer: teachers.length
-      ? `Преподаватели по загруженному справочнику:\n${lines.join("\n")}`
+      ? `${teachers[0].approximate ? "Точного совпадения нет. Возможно, вы имели в виду" : "Преподаватели по справочнику"}:\n${lines.join("\n")}`
       : "Преподаватель не найден. Укажите фамилию так, как она записана в расписании, или проверьте подключение справочника.",
     answerType: "teacher",
     sources: collectSources(teachers),

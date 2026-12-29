@@ -194,6 +194,18 @@ test("миграция, импорт, SQL и API навигатора во вс�
   await context.test(
     "поиск преподавателя и аудитории работает с кириллицей и литеральным LIKE",
     async () => {
+      await database.query("INSERT INTO navigator.dim_teachers(teacher_id, full_name) VALUES (9, 'Дедёхина Тест')");
+      await database.query("INSERT INTO navigator.dim_rooms(room_id, room_as_in_source) VALUES (9, 'Ав-2-207')");
+      assert.equal((await navigator.findTeachers("дедехина"))[0].fullName, "Дедёхина Тест");
+      for (const typo of ["Дедыхина", "Дедехна", "Дедеххина", "Дедехиан"]) {
+        const [match] = await navigator.findTeachers(typo);
+        assert.equal(match.id, 9);
+        assert.equal(match.approximate, true);
+      }
+      assert.deepEqual(await navigator.findTeachers("Дедукция"), []);
+      for (const query of ["ав 2207", "АВ2207", "AV-2207", "ауд. Ав 2207", "2207"]) {
+        assert.equal((await navigator.findRooms(query))[0].id, 9);
+      }
       const teachers = await navigator.findTeachers("Зайцев");
       assert.equal(teachers[0].email, null);
       assert.deepEqual(teachers[0].subjects, ["Алгебра"]);

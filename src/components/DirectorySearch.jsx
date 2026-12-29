@@ -52,7 +52,7 @@ export default function DirectorySearch({ kind, onSelectLocation, initialQuery =
           maxLength={100}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={
-            isTeacherSearch ? "Например, Зайцев" : "Например, Д108 или БС"
+            isTeacherSearch ? "Например, Зайцев" : "Например, АВ 2207, Д108 или БС"
           }
         />
         <button
@@ -66,8 +66,11 @@ export default function DirectorySearch({ kind, onSelectLocation, initialQuery =
       <div aria-live="polite">
         {error && <p className="error-banner">{error}</p>}
         {results?.length === 0 && (
-          <p>Совпадений не найдено. Попробуйте другую формулировку.</p>
+          <p>{isTeacherSearch
+            ? "Не нашли преподавателя. Попробуйте первые буквы фамилии."
+            : "В справочнике нет совпадений. Попробуйте только номер без букв или выберите корпус ниже."}</p>
         )}
+        {results?.[0]?.approximate && <p>Точного совпадения нет. Возможно, вы имели в виду:</p>}
         {results?.map((item) => (
           <div className="drawer-item" key={item.id}>
             <small>ИЗ ЗАГРУЖЕННОГО СПРАВОЧНИКА</small>
